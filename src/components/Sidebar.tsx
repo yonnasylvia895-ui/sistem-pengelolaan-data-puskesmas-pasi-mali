@@ -128,10 +128,10 @@ export function Sidebar({
           <button
             type="button"
             onClick={onLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-sky-100 hover:bg-white/12 hover:text-white transition-colors whitespace-nowrap"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/25 bg-sky-400/15 px-3 py-2.5 text-xs font-semibold text-white hover:bg-sky-400/25 transition-colors whitespace-nowrap"
           >
-            <LogOut className="h-3.5 w-3.5 shrink-0 text-sky-300" />
-            <span>Keluar</span>
+            <LogOut className="h-4 w-4 shrink-0 text-sky-200" />
+            <span>Logout</span>
           </button>
         </div>
       </aside>

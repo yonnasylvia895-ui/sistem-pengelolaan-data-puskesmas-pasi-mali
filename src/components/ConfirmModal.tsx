@@ -1,11 +1,13 @@
 import React from 'react';
-import { AlertTriangle, X } from 'lucide-react';
+import { AlertTriangle, LogOut, X } from 'lucide-react';
 
 interface ConfirmModalProps {
   open: boolean;
   title: string;
   message: string;
   confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: 'danger' | 'primary';
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -15,28 +17,44 @@ export function ConfirmModal({
   title,
   message,
   confirmLabel = 'Hapus',
+  cancelLabel = 'Batal',
+  variant = 'danger',
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
   if (!open) return null;
 
+  const isPrimary = variant === 'primary';
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
-              <AlertTriangle className="h-5 w-5" />
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                isPrimary
+                  ? 'bg-sky-50 text-[#0B2545]'
+                  : 'bg-red-50 text-red-600'
+              }`}
+            >
+              {isPrimary ? (
+                <LogOut className="h-5 w-5" />
+              ) : (
+                <AlertTriangle className="h-5 w-5" />
+              )}
             </div>
             <div>
               <h3
                 id="confirm-modal-title"
-                className="text-base font-semibold text-slate-900"
+                className={`text-base font-bold ${
+                  isPrimary ? 'text-[#0B2545]' : 'text-slate-900'
+                }`}
               >
                 {title}
               </h3>
@@ -59,14 +77,18 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
           >
-            Batal
+            {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition-colors whitespace-nowrap"
+            className={`rounded-xl px-4 py-2 text-sm font-semibold text-white transition-colors whitespace-nowrap ${
+              isPrimary
+                ? 'bg-[#0B2545] hover:bg-[#133A6B]'
+                : 'bg-red-600 hover:bg-red-700'
+            }`}
           >
             {confirmLabel}
           </button>

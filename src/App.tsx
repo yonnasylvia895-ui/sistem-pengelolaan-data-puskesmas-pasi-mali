@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { Menu } from 'lucide-react';
+import { ConfirmModal } from './components/ConfirmModal';
 import { DashboardView } from './components/DashboardView';
 import { KamarView } from './components/KamarView';
 import { LaporanView } from './components/LaporanView';
@@ -88,6 +89,7 @@ export default function App() {
   );
   const [activeMenu, setActiveMenu] = useState<MenuId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const [pasienList, setPasienList] = useState<Pasien[]>(() =>
     loadFromStorage<Pasien[]>(STORAGE_KEYS.PASIEN, INITIAL_PASIEN)
@@ -115,7 +117,17 @@ export default function App() {
     saveToStorage(STORAGE_KEYS.SESSION, petugas);
   };
 
-  const handleLogout = () => {
+  const handleRequestLogout = () => {
+    setLogoutConfirmOpen(true);
+  };
+
+  const handleCancelLogout = () => {
+    setLogoutConfirmOpen(false);
+    setMobileMenuOpen(false);
+  };
+
+  const handleConfirmLogout = () => {
+    setLogoutConfirmOpen(false);
     setSession(null);
     setMobileMenuOpen(false);
     try {
@@ -209,7 +221,7 @@ export default function App() {
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         petugas={session}
-        onLogout={handleLogout}
+        onLogout={handleRequestLogout}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -300,6 +312,17 @@ export default function App() {
           </div>
         </main>
       </div>
+
+      <ConfirmModal
+        open={logoutConfirmOpen}
+        title="Konfirmasi Logout"
+        message="Apakah Anda yakin ingin keluar?"
+        confirmLabel="Ya"
+        cancelLabel="Batal"
+        variant="primary"
+        onConfirm={handleConfirmLogout}
+        onCancel={handleCancelLogout}
+      />
     </div>
   );
 }
