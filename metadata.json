@@ -1,0 +1,6 @@
+{
+  "name": "Sistem Pengelolaan Data Pasien dan Rawat Inap Puskesmas Pasi Mali",
+  "description": "Aplikasi pengelolaan data pasien, kamar, rawat inap, dan laporan untuk petugas Puskesmas Pasi Mali.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
