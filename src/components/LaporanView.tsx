@@ -235,7 +235,7 @@ export function LaporanView({
         </div>
 
         {/* Filter Tanggal & Status */}
-        <div className="no-print rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(11,37,69,0.04)]">
+        <div className="no-print rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
           <div className="flex flex-wrap items-end gap-4">
             <div className="w-full sm:w-48">
               <label
@@ -249,7 +249,7 @@ export function LaporanView({
                 type="date"
                 value={tanggalMulai}
                 onChange={(e) => setTanggalMulai(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               />
             </div>
 
@@ -265,7 +265,7 @@ export function LaporanView({
                 type="date"
                 value={tanggalSelesai}
                 onChange={(e) => setTanggalSelesai(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               />
             </div>
 
@@ -282,7 +282,7 @@ export function LaporanView({
                 onChange={(e) =>
                   setStatusFilter(e.target.value as StatusFilter)
                 }
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               >
                 <option value="semua">Semua Status</option>
                 <option value="aktif">Masih Dirawat</option>
@@ -294,7 +294,7 @@ export function LaporanView({
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>Reset Filter</span>
@@ -310,7 +310,7 @@ export function LaporanView({
         </div>
 
         {/* Area Tabel Laporan */}
-        <div className="print-container overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(11,37,69,0.04)]">
+        <div className="print-container overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
           <div className="hidden print-only border-b-2 border-[#0B2545] pb-4 mb-4">
             <h1 className="text-lg font-bold text-[#0B2545]">
               PUSKESMAS PASI MALI
@@ -324,15 +324,15 @@ export function LaporanView({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-4">
-            <h3 className="text-sm font-bold text-[#0B2545]">
+            <h3 className="text-base font-bold text-[#0B2545]">
               Rekapitulasi Rawat Inap
             </h3>
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
-              <span>Total: {filteredData.length}</span>
+              <span>Total: <strong className="text-[#0B2545]">{filteredData.length}</strong></span>
               <span aria-hidden="true">·</span>
-              <span>Masih Dirawat: {masihDirawatCount}</span>
+              <span>Masih Dirawat: <strong className="text-[#0284C7]">{masihDirawatCount}</strong></span>
               <span aria-hidden="true">·</span>
-              <span>Sudah Keluar: {sudahKeluarCount}</span>
+              <span>Sudah Keluar: <strong className="text-emerald-700">{sudahKeluarCount}</strong></span>
             </div>
           </div>
 
@@ -351,7 +351,7 @@ export function LaporanView({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                  <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-600">
                     <th className="px-5 py-3.5">No.</th>
                     <th className="px-5 py-3.5">Nama Pasien</th>
                     <th className="px-5 py-3.5">Jenis Kelamin</th>
@@ -371,28 +371,28 @@ export function LaporanView({
                         key={item.id}
                         className="hover:bg-sky-50/50 transition-colors"
                       >
-                        <td className="px-5 py-3.5 text-slate-500 tabular-nums">
+                        <td className="px-5 py-4 text-slate-500 tabular-nums">
                           {idx + 1}
                         </td>
-                        <td className="px-5 py-3.5 font-semibold text-slate-900">
+                        <td className="px-5 py-4 font-semibold text-slate-900">
                           {pasien.nama}
                         </td>
-                        <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
+                        <td className="px-5 py-4 text-slate-600 whitespace-nowrap">
                           {pasien.jenisKelamin}
                         </td>
-                        <td className="px-5 py-3.5 text-slate-700 whitespace-nowrap">
+                        <td className="px-5 py-4 text-slate-700 whitespace-nowrap">
                           {resolveKamar(item)}
                         </td>
-                        <td className="px-5 py-3.5 font-mono text-xs font-medium text-[#0B2545] tabular-nums whitespace-nowrap">
+                        <td className="px-5 py-4 font-mono text-xs font-medium text-[#0B2545] tabular-nums whitespace-nowrap">
                           Bed {item.nomorBed}
                         </td>
-                        <td className="px-5 py-3.5 text-slate-600 tabular-nums whitespace-nowrap">
+                        <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
                           {formatTanggalId(item.tanggalMasuk)}
                         </td>
-                        <td className="px-5 py-3.5 text-slate-600 tabular-nums whitespace-nowrap">
+                        <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
                           {dirawat ? '-' : formatTanggalId(item.tanggalKeluar)}
                         </td>
-                        <td className="px-5 py-3.5 whitespace-nowrap">
+                        <td className="px-5 py-4 whitespace-nowrap">
                           <span
                             className={`text-xs font-semibold ${
                               dirawat ? 'text-[#0284C7]' : 'text-emerald-700'

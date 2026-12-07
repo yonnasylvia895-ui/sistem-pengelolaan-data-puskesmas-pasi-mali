@@ -330,7 +330,7 @@ export function RawatInapView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-[#0B2545] sm:text-2xl">
-            Rawat Inap
+            Data Rawat Inap
           </h2>
           <p className="mt-1 text-sm text-slate-600">
             Catat pasien yang masuk rawat inap, pilih kamar sesuai jenis kelamin, dan pilih tempat tidur yang tersedia.
@@ -347,7 +347,7 @@ export function RawatInapView({
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(11,37,69,0.04)]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
         {/* Bar Pencarian & Filter Status */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-4">
           <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
@@ -359,7 +359,7 @@ export function RawatInapView({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari pasien, kamar, atau bed..."
                 aria-label="Cari data rawat inap"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               />
             </div>
 
@@ -391,7 +391,7 @@ export function RawatInapView({
                 onClick={() => setStatusFilter('keluar')}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                   statusFilter === 'keluar'
-                    ? 'bg-white text-[#0B2545] shadow-xs'
+                    ? 'bg-white text-emerald-700 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -442,7 +442,7 @@ export function RawatInapView({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-600">
                   <th className="px-5 py-3.5">Nama Pasien</th>
                   <th className="px-5 py-3.5">Kamar</th>
                   <th className="px-5 py-3.5">Tempat Tidur</th>
@@ -461,22 +461,22 @@ export function RawatInapView({
                       key={item.id}
                       className="hover:bg-sky-50/50 transition-colors"
                     >
-                      <td className="px-5 py-3.5 font-semibold text-slate-900">
+                      <td className="px-5 py-4 font-semibold text-slate-900">
                         {pasienNama}
                       </td>
-                      <td className="px-5 py-3.5 text-slate-700 whitespace-nowrap">
+                      <td className="px-5 py-4 text-slate-700 whitespace-nowrap">
                         {resolveKamarNama(item)}
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-xs font-medium text-[#0B2545] tabular-nums whitespace-nowrap">
+                      <td className="px-5 py-4 font-mono text-xs font-medium text-[#0B2545] tabular-nums whitespace-nowrap">
                         Bed {item.nomorBed}
                       </td>
-                      <td className="px-5 py-3.5 text-slate-600 tabular-nums whitespace-nowrap">
+                      <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
                         {formatTanggalId(item.tanggalMasuk)}
                       </td>
-                      <td className="px-5 py-3.5 text-slate-600 tabular-nums whitespace-nowrap">
+                      <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
                         {dirawat ? '-' : formatTanggalId(item.tanggalKeluar)}
                       </td>
-                      <td className="px-5 py-3.5 whitespace-nowrap">
+                      <td className="px-5 py-4 whitespace-nowrap">
                         <span
                           className={`text-xs font-semibold ${
                             dirawat ? 'text-[#0284C7]' : 'text-emerald-700'
@@ -485,12 +485,12 @@ export function RawatInapView({
                           {dirawat ? 'Masih Dirawat' : 'Sudah Keluar'}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <td className="px-5 py-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-[#0B2545] transition-colors"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-[#0B2545] transition-colors"
                             aria-label={`Edit rawat inap ${pasienNama}`}
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -499,7 +499,7 @@ export function RawatInapView({
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(item)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
                             aria-label={`Hapus rawat inap ${pasienNama}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -525,24 +525,29 @@ export function RawatInapView({
           aria-labelledby="rawat-inap-modal-title"
         >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h3
-                id="rawat-inap-modal-title"
-                className="text-base font-bold text-[#0B2545]"
-              >
-                {editingId ? 'Edit Data Rawat Inap' : 'Catat Pasien Rawat Inap'}
-              </h3>
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-6 py-4">
+              <div>
+                <h3
+                  id="rawat-inap-modal-title"
+                  className="text-base font-bold text-[#0B2545]"
+                >
+                  {editingId ? 'Edit Data Rawat Inap' : 'Catat Pasien Rawat Inap'}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Pilih pasien, kamar sesuai jenis kelamin, dan tempat tidur yang tersedia.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={closeFormModal}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
                 aria-label="Tutup form"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-6">
+            <form onSubmit={handleSubmit} className="space-y-5 p-6">
               {errorMsg && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                   {errorMsg}
@@ -561,7 +566,7 @@ export function RawatInapView({
                   required
                   value={form.pasienId}
                   onChange={(e) => handlePasienChange(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                 >
                   <option value="">-- Pilih Pasien --</option>
                   {pasienList.map((p) => {
@@ -577,7 +582,7 @@ export function RawatInapView({
                   })}
                 </select>
                 {pasienList.length === 0 && (
-                  <p className="mt-1 text-xs text-amber-700">
+                  <p className="mt-1.5 text-xs text-amber-700">
                     Data pasien masih kosong. Silakan tambah pasien terlebih dahulu di menu Data Pasien.
                   </p>
                 )}
@@ -596,7 +601,7 @@ export function RawatInapView({
                     required
                     value={form.kamarId}
                     onChange={(e) => handleKamarChange(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   >
                     <option value="">-- Pilih Kamar --</option>
                     {kamarList.map((k) => {
@@ -612,7 +617,7 @@ export function RawatInapView({
                     })}
                   </select>
                   {selectedPasien && (
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1.5 text-xs text-slate-500">
                       Kamar otomatis disesuaikan untuk pasien{' '}
                       {selectedPasien.jenisKelamin.toLowerCase()}.
                     </p>
@@ -633,7 +638,7 @@ export function RawatInapView({
                     onChange={(e) =>
                       setForm({ ...form, nomorBed: e.target.value })
                     }
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   >
                     <option value="">-- Pilih Bed --</option>
                     {bedOptions.map((bedNo) => {
@@ -663,10 +668,10 @@ export function RawatInapView({
                   </select>
                   {selectedKamar && (
                     <p
-                      className={`mt-1 text-xs tabular-nums ${
+                      className={`mt-1.5 text-xs tabular-nums ${
                         availableBedCount === 0
                           ? 'text-red-600 font-medium'
-                          : 'text-slate-500'
+                          : 'text-emerald-700 font-medium'
                       }`}
                     >
                       {availableBedCount === 0
@@ -693,7 +698,7 @@ export function RawatInapView({
                     onChange={(e) =>
                       setForm({ ...form, tanggalMasuk: e.target.value })
                     }
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   />
                 </div>
 
@@ -723,9 +728,9 @@ export function RawatInapView({
                     onChange={(e) =>
                       setForm({ ...form, tanggalKeluar: e.target.value })
                     }
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   />
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1.5 text-xs text-slate-500">
                     Kosongkan jika Masih Dirawat. Isi saat keluar agar bed kembali Tersedia.
                   </p>
                 </div>
@@ -735,13 +740,13 @@ export function RawatInapView({
                 <button
                   type="button"
                   onClick={closeFormModal}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#0B2545] px-4 py-2 text-sm font-semibold text-white hover:bg-[#133A6B] transition-colors"
+                  className="rounded-xl bg-[#0B2545] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#133A6B] transition-colors"
                 >
                   {editingId ? 'Simpan Perubahan' : 'Simpan Data'}
                 </button>

@@ -13,10 +13,12 @@ import { LoginView } from './components/LoginView';
 import { PasienView } from './components/PasienView';
 import { RawatInapView } from './components/RawatInapView';
 import { Sidebar } from './components/Sidebar';
+import { Toast, ToastMessage } from './components/Toast';
 import {
   INITIAL_KAMAR,
   INITIAL_PASIEN,
   INITIAL_RAWAT_INAP,
+  OFFICIAL_LOGO_URL,
   PETUGAS_ACCOUNTS,
   STORAGE_KEYS,
   loadFromStorage,
@@ -29,7 +31,7 @@ const MENU_TITLES: Record<MenuId, string> = {
   dashboard: 'Dashboard',
   pasien: 'Data Pasien',
   kamar: 'Data Kamar',
-  'rawat-inap': 'Rawat Inap',
+  'rawat-inap': 'Data Rawat Inap',
   laporan: 'Laporan',
 };
 
@@ -90,6 +92,7 @@ export default function App() {
   const [activeMenu, setActiveMenu] = useState<MenuId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const [pasienList, setPasienList] = useState<Pasien[]>(() =>
     loadFromStorage<Pasien[]>(STORAGE_KEYS.PASIEN, INITIAL_PASIEN)
@@ -110,6 +113,27 @@ export default function App() {
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.RAWAT_INAP, rawatInapList);
   }, [rawatInapList]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => {
+      setToast(null);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const showToast = (
+    type: ToastMessage['type'],
+    title: string,
+    description: string
+  ) => {
+    setToast({
+      id: Date.now(),
+      type,
+      title,
+      description,
+    });
+  };
 
   const handleLoginSuccess = (petugas: PetugasSession) => {
     setSession(petugas);
@@ -144,6 +168,11 @@ export default function App() {
       saveToStorage(STORAGE_KEYS.PASIEN, next);
       return next;
     });
+    showToast(
+      'success',
+      'Data Pasien Tersimpan',
+      `Data pasien "${pasien.nama}" berhasil ditambahkan.`
+    );
   };
 
   const handleUpdatePasien = (updated: Pasien) => {
@@ -165,14 +194,27 @@ export default function App() {
       saveToStorage(STORAGE_KEYS.RAWAT_INAP, next);
       return next;
     });
+    showToast(
+      'success',
+      'Data Pasien Diperbarui',
+      `Perubahan data pasien "${updated.nama}" berhasil disimpan.`
+    );
   };
 
   const handleDeletePasien = (id: string) => {
+    const target = pasienList.find((p) => p.id === id);
     setPasienList((prev) => {
       const next = prev.filter((p) => p.id !== id);
       saveToStorage(STORAGE_KEYS.PASIEN, next);
       return next;
     });
+    showToast(
+      'delete',
+      'Data Pasien Dihapus',
+      target
+        ? `Data pasien "${target.nama}" telah dihapus.`
+        : 'Data pasien berhasil dihapus.'
+    );
   };
 
   // Handler Kamar (hanya Kamar Pria dan Kamar Wanita, pengaturan jumlah bed)
@@ -182,6 +224,11 @@ export default function App() {
       saveToStorage(STORAGE_KEYS.KAMAR, next);
       return next;
     });
+    showToast(
+      'success',
+      'Kapasitas Kamar Diperbarui',
+      `${updated.namaKamar} kini memiliki ${updated.jumlahBed} tempat tidur.`
+    );
   };
 
   // Handlers Rawat Inap
@@ -191,6 +238,13 @@ export default function App() {
       saveToStorage(STORAGE_KEYS.RAWAT_INAP, next);
       return next;
     });
+    showToast(
+      'success',
+      'Rawat Inap Dicatat',
+      `${record.pasienNamaFallback || 'Pasien'} ditempatkan di ${
+        record.kamarNamaFallback || 'Kamar'
+      } (Bed ${record.nomorBed}).`
+    );
   };
 
   const handleUpdateRawatInap = (updated: RawatInap) => {
@@ -199,14 +253,27 @@ export default function App() {
       saveToStorage(STORAGE_KEYS.RAWAT_INAP, next);
       return next;
     });
+    showToast(
+      'success',
+      'Data Rawat Inap Diperbarui',
+      `Data rawat inap "${updated.pasienNamaFallback || 'Pasien'}" berhasil diperbarui.`
+    );
   };
 
   const handleDeleteRawatInap = (id: string) => {
+    const target = rawatInapList.find((ri) => ri.id === id);
     setRawatInapList((prev) => {
       const next = prev.filter((ri) => ri.id !== id);
       saveToStorage(STORAGE_KEYS.RAWAT_INAP, next);
       return next;
     });
+    showToast(
+      'delete',
+      'Catatan Rawat Inap Dihapus',
+      target?.pasienNamaFallback
+        ? `Catatan rawat inap "${target.pasienNamaFallback}" telah dihapus.`
+        : 'Catatan rawat inap berhasil dihapus.'
+    );
   };
 
   if (!session) {
@@ -235,10 +302,17 @@ export default function App() {
             >
               <Menu className="h-5 w-5" />
             </button>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white p-1 lg:hidden">
+              <img
+                src={OFFICIAL_LOGO_URL}
+                alt="Logo Resmi UPTD Puskesmas Pasi Mali"
+                className="h-full w-full object-contain"
+              />
+            </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span className="truncate">
-                  Puskesmas Pasi Mali
+                <span className="font-semibold text-[#0B2545] truncate">
+                  UPTD PUSKESMAS PASI MALI
                 </span>
                 <span aria-hidden="true">/</span>
                 <span className="font-semibold text-[#0284C7] whitespace-nowrap">
@@ -246,7 +320,7 @@ export default function App() {
                 </span>
               </div>
               <h1 className="text-sm font-bold text-[#0B2545] truncate sm:text-base">
-                Sistem Pengelolaan Data Pasien dan Rawat Inap
+                Sistem Informasi Pengelolaan Data Pasien dan Rawat Inap
               </h1>
             </div>
           </div>
@@ -323,6 +397,8 @@ export default function App() {
         onConfirm={handleConfirmLogout}
         onCancel={handleCancelLogout}
       />
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { BedDouble, Minus, Pencil, Plus, X } from 'lucide-react';
+import {
+  BedDouble,
+  CheckCircle2,
+  Minus,
+  Pencil,
+  Plus,
+  Users,
+  X,
+} from 'lucide-react';
 import { Kamar, Pasien, RawatInap } from '../types';
 import { isSedangDirawat } from '../utils/format';
 
@@ -131,29 +139,135 @@ export function KamarView({
           Data Kamar &amp; Bed
         </h2>
         <p className="mt-1 text-sm text-slate-600">
-          Kelola jumlah bed pada Kamar Pria dan Kamar Wanita serta pantau ketersediaan bed secara langsung.
+          Kelola jumlah bed pada Kamar Pria dan Kamar Wanita serta pantau status ketersediaan bed secara langsung.
         </p>
       </div>
 
       {/* Ringkasan Keseluruhan Bed */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_3px_rgba(11,37,69,0.04)]">
-          <p className="text-xs font-medium text-slate-500">Total Seluruh Bed</p>
-          <p className="mt-1.5 text-2xl font-bold text-[#0B2545] tabular-nums">
-            {totalBedAll} Bed
-          </p>
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200/85 bg-white px-5 py-4 shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
+          <div>
+            <p className="text-xs font-semibold text-slate-500">Total Seluruh Bed</p>
+            <p className="mt-1 text-2xl font-bold text-[#0B2545] tabular-nums">
+              {totalBedAll} Bed
+            </p>
+          </div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0B2545]">
+            <BedDouble className="h-5 w-5" />
+          </div>
         </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_3px_rgba(11,37,69,0.04)]">
-          <p className="text-xs font-medium text-slate-500">Bed Terisi</p>
-          <p className="mt-1.5 text-2xl font-bold text-amber-700 tabular-nums">
-            {totalTerisiAll} Bed
-          </p>
+
+        <div className="flex items-center justify-between rounded-2xl border border-red-200/80 bg-white px-5 py-4 shadow-[0_2px_10px_-3px_rgba(220,38,38,0.06)]">
+          <div>
+            <p className="text-xs font-semibold text-slate-500">Bed Terisi</p>
+            <p className="mt-1 text-2xl font-bold text-red-700 tabular-nums">
+              {totalTerisiAll} Bed
+            </p>
+          </div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+            <Users className="h-5 w-5" />
+          </div>
         </div>
-        <div className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_3px_rgba(11,37,69,0.04)]">
-          <p className="text-xs font-medium text-slate-500">Bed Tersedia</p>
-          <p className="mt-1.5 text-2xl font-bold text-emerald-700 tabular-nums">
-            {totalTersediaAll} Bed
-          </p>
+
+        <div className="flex items-center justify-between rounded-2xl border border-emerald-200/80 bg-white px-5 py-4 shadow-[0_2px_10px_-3px_rgba(5,150,105,0.06)]">
+          <div>
+            <p className="text-xs font-semibold text-slate-500">Bed Tersedia</p>
+            <p className="mt-1 text-2xl font-bold text-emerald-700 tabular-nums">
+              {totalTersediaAll} Bed
+            </p>
+          </div>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <CheckCircle2 className="h-5 w-5" />
+          </div>
+        </div>
+      </div>
+
+      {/* Tabel Ringkasan Data Kamar */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-4">
+          <div>
+            <h3 className="text-base font-bold text-[#0B2545]">
+              Tabel Ringkasan Kamar
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Rekapitulasi kapasitas tempat tidur dan tingkat okupansi setiap kamar
+            </p>
+          </div>
+          <span className="text-xs font-medium text-slate-500 tabular-nums">
+            {kamarList.length} Kamar Aktif
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-600">
+                <th className="px-5 py-3.5">Nama Kamar</th>
+                <th className="px-5 py-3.5">Peruntukan</th>
+                <th className="px-5 py-3.5">Jumlah Tempat Tidur</th>
+                <th className="px-5 py-3.5">Terisi</th>
+                <th className="px-5 py-3.5">Tersedia</th>
+                <th className="px-5 py-3.5">Okupansi</th>
+                <th className="px-5 py-3.5 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200/80">
+              {kamarList.map((kamar) => {
+                const terisi = getActiveAdmissionsForRoom(kamar.id).length;
+                const tersedia = Math.max(0, kamar.jumlahBed - terisi);
+                const pct =
+                  kamar.jumlahBed > 0
+                    ? Math.min(100, Math.round((terisi / kamar.jumlahBed) * 100))
+                    : 0;
+
+                return (
+                  <tr
+                    key={kamar.id}
+                    className="hover:bg-sky-50/50 transition-colors"
+                  >
+                    <td className="px-5 py-4 font-semibold text-[#0B2545] whitespace-nowrap">
+                      {kamar.namaKamar}
+                    </td>
+                    <td className="px-5 py-4 text-slate-600 whitespace-nowrap">
+                      Pasien {kamar.untukJenisKelamin}
+                    </td>
+                    <td className="px-5 py-4 font-semibold text-slate-800 tabular-nums whitespace-nowrap">
+                      {kamar.jumlahBed} Bed
+                    </td>
+                    <td className="px-5 py-4 font-semibold text-red-700 tabular-nums whitespace-nowrap">
+                      {terisi} Terisi
+                    </td>
+                    <td className="px-5 py-4 font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
+                      {tersedia} Tersedia
+                    </td>
+                    <td className="px-5 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-2 w-20 overflow-hidden rounded-full bg-emerald-100">
+                          <div
+                            className="h-full rounded-full bg-red-500 transition-all duration-300"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-semibold text-slate-600 tabular-nums">
+                          {pct}%
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(kamar)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-[#0B2545] hover:bg-sky-100 transition-colors"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>Atur Bed</span>
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -175,12 +289,12 @@ export function KamarView({
           return (
             <div
               key={kamar.id}
-              className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(11,37,69,0.04)]"
+              className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]"
             >
               {/* Header Kamar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/50 px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/70 px-5 py-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0B2545] text-sky-200">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0B2545] text-sky-200 shadow-xs">
                     <BedDouble className="h-5 w-5" />
                   </div>
                   <div>
@@ -222,7 +336,7 @@ export function KamarView({
                   <button
                     type="button"
                     onClick={() => openEditModal(kamar)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-[#0B2545] hover:bg-sky-100 transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-[#0B2545] hover:bg-sky-100 transition-colors whitespace-nowrap"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     <span>Atur Bed</span>
@@ -245,22 +359,22 @@ export function KamarView({
                       {kamar.jumlahBed}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-amber-50/60 px-3 py-2.5">
-                    <p className="text-xs text-slate-600">Terisi</p>
-                    <p className="mt-0.5 text-base font-bold text-amber-700 tabular-nums">
+                  <div className="rounded-xl bg-red-50/75 px-3 py-2.5">
+                    <p className="text-xs text-red-700/80">Terisi</p>
+                    <p className="mt-0.5 text-base font-bold text-red-700 tabular-nums">
                       {terisi}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-emerald-50/60 px-3 py-2.5">
-                    <p className="text-xs text-slate-600">Tersedia</p>
+                  <div className="rounded-xl bg-emerald-50/80 px-3 py-2.5">
+                    <p className="text-xs text-emerald-700/80">Tersedia</p>
                     <p className="mt-0.5 text-base font-bold text-emerald-700 tabular-nums">
                       {tersedia}
                     </p>
                   </div>
                 </div>
-                <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <div className="mt-3.5 h-2.5 w-full overflow-hidden rounded-full bg-emerald-100">
                   <div
-                    className="h-full rounded-full bg-[#0284C7] transition-all duration-300"
+                    className="h-full rounded-full bg-red-500 transition-all duration-300"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -268,9 +382,16 @@ export function KamarView({
 
               {/* Daftar Status Setiap Bed */}
               <div className="p-5">
-                <p className="mb-3 text-xs font-semibold text-slate-600">
-                  Daftar Bed {kamar.namaKamar}
-                </p>
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-xs font-semibold text-slate-600">
+                    Daftar Bed {kamar.namaKamar}
+                  </p>
+                  <p className="text-xs text-slate-500 tabular-nums">
+                    <span className="font-semibold text-red-600">{terisi} Terisi</span>
+                    {' · '}
+                    <span className="font-semibold text-emerald-700">{tersedia} Tersedia</span>
+                  </p>
+                </div>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {bedNumbers.map((bedNo) => {
                     const occupant = getOccupantName(kamar.id, bedNo);
@@ -281,8 +402,8 @@ export function KamarView({
                         key={bedNo}
                         className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 transition-colors ${
                           isOccupied
-                            ? 'border-amber-200/90 bg-amber-50/45'
-                            : 'border-sky-200/80 bg-sky-50/35'
+                            ? 'border-red-200/90 bg-red-50/55'
+                            : 'border-emerald-200/90 bg-emerald-50/45'
                         }`}
                       >
                         <div className="min-w-0">
@@ -290,12 +411,12 @@ export function KamarView({
                             Bed {bedNo}
                           </p>
                           <p className="truncate text-xs text-slate-600">
-                            {isOccupied ? occupant : 'Kosong'}
+                            {isOccupied ? occupant : 'Siap digunakan'}
                           </p>
                         </div>
                         <span
                           className={`text-xs font-semibold whitespace-nowrap ${
-                            isOccupied ? 'text-amber-700' : 'text-emerald-700'
+                            isOccupied ? 'text-red-700' : 'text-emerald-700'
                           }`}
                         >
                           {isOccupied ? 'Terisi' : 'Tersedia'}
@@ -319,24 +440,27 @@ export function KamarView({
           aria-labelledby="atur-bed-modal-title"
         >
           <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h3
-                id="atur-bed-modal-title"
-                className="text-base font-bold text-[#0B2545]"
-              >
-                Atur Jumlah Bed — {editingKamar.namaKamar}
-              </h3>
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-6 py-4">
+              <div>
+                <h3
+                  id="atur-bed-modal-title"
+                  className="text-base font-bold text-[#0B2545]"
+                >
+                  Atur Jumlah Bed
+                </h3>
+                <p className="text-xs text-slate-500">{editingKamar.namaKamar}</p>
+              </div>
               <button
                 type="button"
                 onClick={closeEditModal}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
                 aria-label="Tutup form"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitEdit} className="space-y-4 p-6">
+            <form onSubmit={handleSubmitEdit} className="space-y-5 p-6">
               {errorMsg && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                   {errorMsg}
@@ -348,7 +472,7 @@ export function KamarView({
                   htmlFor="jumlahBedInput"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  Jumlah Bed
+                  Jumlah Tempat Tidur (Bed)
                 </label>
                 <input
                   id="jumlahBedInput"
@@ -358,10 +482,14 @@ export function KamarView({
                   required
                   value={bedCountInput}
                   onChange={(e) => setBedCountInput(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 tabular-nums focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                 />
-                <p className="mt-1.5 text-xs text-slate-500">
-                  Saat ini ada {getActiveAdmissionsForRoom(editingKamar.id).length} bed terisi di kamar ini.
+                <p className="mt-2 text-xs text-slate-500 tabular-nums">
+                  Saat ini ada{' '}
+                  <span className="font-semibold text-red-700">
+                    {getActiveAdmissionsForRoom(editingKamar.id).length} bed terisi
+                  </span>{' '}
+                  di kamar ini.
                 </p>
               </div>
 
@@ -369,13 +497,13 @@ export function KamarView({
                 <button
                   type="button"
                   onClick={closeEditModal}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#0B2545] px-4 py-2 text-sm font-semibold text-white hover:bg-[#133A6B] transition-colors"
+                  className="rounded-xl bg-[#0B2545] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#133A6B] transition-colors"
                 >
                   Simpan
                 </button>

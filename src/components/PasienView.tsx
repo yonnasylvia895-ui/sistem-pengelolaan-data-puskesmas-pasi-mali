@@ -229,7 +229,7 @@ export function PasienView({
       )}
 
       {/* Pencarian & Tabel */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(11,37,69,0.04)]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 px-5 py-4">
           <div className="relative w-full max-w-sm">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -239,7 +239,7 @@ export function PasienView({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama, alamat, atau nomor telepon..."
               aria-label="Cari data pasien"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
             />
           </div>
           <p className="text-xs font-medium text-slate-500 tabular-nums">
@@ -281,7 +281,7 @@ export function PasienView({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
+                <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-600">
                   <th className="px-5 py-3.5">Nama Lengkap</th>
                   <th className="px-5 py-3.5">Jenis Kelamin</th>
                   <th className="px-5 py-3.5">Tanggal Lahir</th>
@@ -296,27 +296,27 @@ export function PasienView({
                     key={pasien.id}
                     className="hover:bg-sky-50/50 transition-colors"
                   >
-                    <td className="px-5 py-3.5 font-semibold text-slate-900">
+                    <td className="px-5 py-4 font-semibold text-slate-900">
                       {pasien.nama}
                     </td>
-                    <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">
+                    <td className="px-5 py-4 text-slate-700 whitespace-nowrap">
                       {pasien.jenisKelamin}
                     </td>
-                    <td className="px-5 py-3.5 text-slate-600 tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
                       {formatTanggalId(pasien.tanggalLahir)}
                     </td>
-                    <td className="px-5 py-3.5 text-slate-600 max-w-xs">
+                    <td className="px-5 py-4 text-slate-600 max-w-xs">
                       {pasien.alamat}
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
                       {pasien.nomorTelepon}
                     </td>
-                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => openEditModal(pasien)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-[#0B2545] transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-[#0B2545] transition-colors"
                           aria-label={`Edit pasien ${pasien.nama}`}
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -325,7 +325,7 @@ export function PasienView({
                         <button
                           type="button"
                           onClick={() => handleRequestDelete(pasien)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
                           aria-label={`Hapus pasien ${pasien.nama}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -350,24 +350,29 @@ export function PasienView({
           aria-labelledby="pasien-modal-title"
         >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-              <h3
-                id="pasien-modal-title"
-                className="text-base font-bold text-[#0B2545]"
-              >
-                {editingId ? 'Edit Data Pasien' : 'Tambah Data Pasien'}
-              </h3>
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-6 py-4">
+              <div>
+                <h3
+                  id="pasien-modal-title"
+                  className="text-base font-bold text-[#0B2545]"
+                >
+                  {editingId ? 'Edit Data Pasien' : 'Tambah Data Pasien'}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Lengkapi identitas pasien dengan benar.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={closeFormModal}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
                 aria-label="Tutup form"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-6">
+            <form onSubmit={handleSubmit} className="space-y-5 p-6">
               {errorMsg && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                   {errorMsg}
@@ -389,7 +394,7 @@ export function PasienView({
                     value={form.nama}
                     onChange={(e) => setForm({ ...form, nama: e.target.value })}
                     placeholder="Masukkan nama lengkap"
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   />
                 </div>
 
@@ -410,13 +415,13 @@ export function PasienView({
                         jenisKelamin: e.target.value as JenisKelamin,
                       })
                     }
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20 disabled:bg-slate-100 disabled:text-slate-500"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20 disabled:bg-slate-100 disabled:text-slate-500"
                   >
                     <option value="Laki-laki">Laki-laki</option>
                     <option value="Perempuan">Perempuan</option>
                   </select>
                   {editingActivePatient && (
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1.5 text-xs text-slate-500">
                       Tidak dapat diubah saat pasien berstatus Masih Dirawat.
                     </p>
                   )}
@@ -440,7 +445,7 @@ export function PasienView({
                     onChange={(e) =>
                       setForm({ ...form, tanggalLahir: e.target.value })
                     }
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   />
                 </div>
 
@@ -460,7 +465,7 @@ export function PasienView({
                       setForm({ ...form, nomorTelepon: e.target.value })
                     }
                     placeholder="Contoh: 081234567890"
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                   />
                 </div>
               </div>
@@ -479,7 +484,7 @@ export function PasienView({
                   value={form.alamat}
                   onChange={(e) => setForm({ ...form, alamat: e.target.value })}
                   placeholder="Masukkan alamat tempat tinggal pasien"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                 />
               </div>
 
@@ -487,13 +492,13 @@ export function PasienView({
                 <button
                   type="button"
                   onClick={closeFormModal}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#0B2545] px-4 py-2 text-sm font-semibold text-white hover:bg-[#133A6B] transition-colors"
+                  className="rounded-xl bg-[#0B2545] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#133A6B] transition-colors"
                 >
                   {editingId ? 'Simpan Perubahan' : 'Simpan Pasien'}
                 </button>
