@@ -2,6 +2,8 @@ export type MenuId = 'dashboard' | 'pasien' | 'kamar' | 'rawat-inap' | 'laporan'
 
 export type JenisKelamin = 'Laki-laki' | 'Perempuan';
 
+export type StaffRole = 'admin' | 'petugas' | 'pending';
+
 export interface Pasien {
   id: string;
   nik?: string;
@@ -36,7 +38,17 @@ export interface RawatInap {
 }
 
 export interface PetugasSession {
-  username: string;
+  uid: string;
+  email: string;
   namaLengkap: string;
   jabatan: string;
+  role: StaffRole;
+}
+
+export interface StaffUserRecord {
+  uid: string;
+  email: string;
+  namaLengkap: string;
+  jabatan: string;
+  role: StaffRole;
 }

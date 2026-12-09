@@ -6,6 +6,7 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Shield,
   Users,
   X,
 } from 'lucide-react';
@@ -19,6 +20,8 @@ interface SidebarProps {
   onCloseMobile: () => void;
   petugas: PetugasSession;
   onLogout: () => void;
+  onOpenStaffAccess?: () => void;
+  pendingStaffCount?: number;
 }
 
 const MENU_ITEMS: { id: MenuId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -36,6 +39,8 @@ export function Sidebar({
   onCloseMobile,
   petugas,
   onLogout,
+  onOpenStaffAccess,
+  pendingStaffCount = 0,
 }: SidebarProps) {
   const handleNavigate = (id: MenuId) => {
     onSelectMenu(id);
@@ -142,6 +147,27 @@ export function Sidebar({
               </p>
             </div>
           </div>
+
+          {petugas.role === 'admin' && onOpenStaffAccess && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenStaffAccess();
+                onCloseMobile();
+              }}
+              className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/8 px-3 py-2 text-xs font-medium text-sky-100 hover:bg-white/15 transition-colors whitespace-nowrap"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                <span className="truncate">Kelola Akses Petugas</span>
+              </span>
+              {pendingStaffCount > 0 && (
+                <span className="rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[11px] font-bold text-amber-200 tabular-nums">
+                  {pendingStaffCount}
+                </span>
+              )}
+            </button>
+          )}
 
           <button
             type="button"

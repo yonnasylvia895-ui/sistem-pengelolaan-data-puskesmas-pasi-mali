@@ -1,61 +1,74 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { signInWithPopup } from 'firebase/auth';
 import {
   BedDouble,
-  CheckCircle2,
   ClipboardCheck,
-  Eye,
-  EyeOff,
+  Clock,
   FileText,
   LogIn,
+  LogOut,
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { OFFICIAL_LOGO_URL, PETUGAS_ACCOUNTS } from '../data/seedData';
+import { OFFICIAL_LOGO_URL } from '../data/seedData';
+import { auth, googleProvider } from '../firebase';
 import { PetugasSession } from '../types';
 
 interface LoginViewProps {
-  onLoginSuccess: (session: PetugasSession) => void;
+  pendingUser?: PetugasSession | null;
+  authLoading?: boolean;
+  externalError?: string;
+  onLogoutPending?: () => void;
 }
 
-export function LoginView({ onLoginSuccess }: LoginViewProps) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+function mapAuthErrorToIndonesian(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : '';
+
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return 'Proses masuk dengan Google dibatalkan. Silakan klik tombol Masuk dengan Google untuk mencoba lagi.';
+  }
+  if (code === 'auth/popup-blocked') {
+    return 'Jendela pop-up login diblokir oleh browser. Izinkan pop-up untuk situs ini lalu coba kembali.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Koneksi internet bermasalah. Periksa jaringan laptop atau HP Anda lalu coba lagi.';
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return 'Domain website belum terdaftar di Firebase Auth. Hubungi pengelola sistem.';
+  }
+  return 'Gagal masuk menggunakan akun Google. Silakan coba beberapa saat lagi.';
+}
+
+export function LoginView({
+  pendingUser = null,
+  authLoading = false,
+  externalError = '',
+  onLogoutPending,
+}: LoginViewProps) {
+  const [signingIn, setSigningIn] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanUser = username.trim().toLowerCase();
-    const cleanPass = password.trim();
-
-    if (!cleanUser || !cleanPass) {
-      setErrorMsg('Nama pengguna dan kata sandi wajib diisi.');
-      return;
-    }
-
-    const matched = PETUGAS_ACCOUNTS.find(
-      (acc) =>
-        acc.username.toLowerCase() === cleanUser && acc.password === cleanPass
-    );
-
-    if (!matched) {
-      setErrorMsg('Nama pengguna atau kata sandi tidak sesuai.');
-      return;
-    }
-
+  const handleGoogleSignIn = async () => {
     setErrorMsg('');
-    onLoginSuccess({
-      username: matched.username,
-      namaLengkap: matched.namaLengkap,
-      jabatan: matched.jabatan,
-    });
+    setSigningIn(true);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      if (!result.user.emailVerified) {
+        setErrorMsg(
+          'Email akun Google ini belum terverifikasi. Gunakan akun Google terverifikasi untuk masuk.'
+        );
+      }
+    } catch (err) {
+      setErrorMsg(mapAuthErrorToIndonesian(err));
+    } finally {
+      setSigningIn(false);
+    }
   };
 
-  const handleFillDemo = () => {
-    setUsername('petugas');
-    setPassword('123456');
-    setErrorMsg('');
-  };
+  const combinedError = errorMsg || externalError;
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-[#EAF2F8] via-[#F4F8FB] to-[#E8F5F1] p-4 sm:p-6">
@@ -81,7 +94,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
               Sistem Informasi Pengelolaan Data Pasien dan Rawat Inap
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-sky-100/85">
-              Membantu petugas UPTD Puskesmas Pasi Mali mengelola identitas pasien, ketersediaan tempat tidur, rawat inap, dan laporan secara terpadu.
+              Membantu petugas UPTD Puskesmas Pasi Mali mengelola identitas pasien, ketersediaan tempat tidur, rawat inap, riwayat keluhan, dan laporan secara terpadu lintas perangkat.
             </p>
           </div>
 
@@ -90,7 +103,7 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sky-200">
                 <Users className="h-3.5 w-3.5" />
               </div>
-              <span>Pengelolaan data pasien terstruktur</span>
+              <span>Data pasien &amp; keluhan tersinkron di laptop dan HP</span>
             </div>
             <div className="flex items-center gap-3">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-emerald-300">
@@ -102,18 +115,18 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sky-200">
                 <ClipboardCheck className="h-3.5 w-3.5" />
               </div>
-              <span>Pencatatan pasien masuk &amp; keluar rawat inap</span>
+              <span>Pencatatan pasien masuk, keluhan &amp; keluar</span>
             </div>
             <div className="flex items-center gap-3">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-emerald-300">
                 <FileText className="h-3.5 w-3.5" />
               </div>
-              <span>Rekapitulasi dan cetak laporan PDF</span>
+              <span>Rekapitulasi riwayat keluhan &amp; cetak PDF</span>
             </div>
           </div>
         </div>
 
-        {/* Panel Kanan: Logo Resmi & Form Login */}
+        {/* Panel Kanan: Logo Resmi & Autentikasi Google Petugas */}
         <div className="flex flex-col justify-center p-7 sm:p-10 md:col-span-7">
           <div className="mb-6 flex flex-col items-center border-b border-slate-200/80 pb-5 text-center sm:flex-row sm:items-center sm:gap-4 sm:text-left">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
@@ -128,106 +141,98 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
                 UPTD PUSKESMAS PASI MALI
               </p>
               <h2 className="mt-0.5 text-lg font-bold text-[#0284C7] sm:text-xl">
-                Masuk Petugas
+                {pendingUser ? 'Menunggu Persetujuan Akses' : 'Masuk Petugas'}
               </h2>
               <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
-                Masukkan nama pengguna dan kata sandi untuk melanjutkan ke dashboard.
+                {pendingUser
+                  ? 'Akun Google Anda sedang menunggu persetujuan Admin Puskesmas.'
+                  : 'Masuk menggunakan akun Google petugas yang terdaftar untuk mengakses data.'}
               </p>
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {errorMsg && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
-                {errorMsg}
-              </div>
-            )}
-
-            <div>
-              <label
-                htmlFor="loginUsername"
-                className="block text-xs font-semibold text-slate-700"
-              >
-                Nama Pengguna
-              </label>
-              <input
-                id="loginUsername"
-                type="text"
-                autoComplete="username"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Masukkan nama pengguna"
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
-              />
+          {authLoading ? (
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-3 border-sky-200 border-t-[#0B2545]" />
+              <p className="mt-3 text-xs font-medium text-slate-600">
+                Memeriksa sesi login petugas...
+              </p>
             </div>
+          ) : pendingUser ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[#0B2545]">
+                      Akses Belum Diaktifkan
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                      Anda masuk sebagai{' '}
+                      <span className="font-semibold text-[#0B2545]">
+                        {pendingUser.namaLengkap}
+                      </span>{' '}
+                      (<span className="font-mono">{pendingUser.email}</span>). Demi keamanan data pasien, Admin Puskesmas perlu menyetujui akun ini terlebih dahulu melalui menu{' '}
+                      <span className="font-semibold">Kelola Akses Petugas</span>.
+                    </p>
+                  </div>
+                </div>
+              </div>
 
-            <div>
-              <label
-                htmlFor="loginPassword"
-                className="block text-xs font-semibold text-slate-700"
-              >
-                Kata Sandi
-              </label>
-              <div className="relative mt-1.5">
-                <input
-                  id="loginPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan kata sandi"
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50/50 py-2.5 pl-4 pr-11 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
-                />
+              <p className="text-xs leading-relaxed text-slate-500">
+                Halaman ini akan terbuka otomatis begitu akses akun Anda disetujui oleh Admin Puskesmas.
+              </p>
+
+              {onLogoutPending && (
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
-                  aria-label={
-                    showPassword
-                      ? 'Sembunyikan kata sandi'
-                      : 'Tampilkan kata sandi'
-                  }
+                  onClick={onLogoutPending}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
+                  <LogOut className="h-4 w-4 text-slate-500" />
+                  <span>Keluar / Gunakan Akun Google Lain</span>
                 </button>
-              </div>
+              )}
             </div>
+          ) : (
+            <div className="space-y-5">
+              {combinedError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+                  {combinedError}
+                </div>
+              )}
 
-            <button
-              type="submit"
-              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0B2545] to-[#13427A] px-4 py-3 text-sm font-semibold text-white shadow-sm hover:from-[#103460] hover:to-[#185296] transition-all"
-            >
-              <LogIn className="h-4 w-4" />
-              <span>Masuk ke Sistem</span>
-            </button>
-          </form>
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={handleGoogleSignIn}
+                className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#0B2545] to-[#13427A] px-5 py-3.5 text-sm font-semibold text-white shadow-sm hover:from-[#103460] hover:to-[#185296] disabled:cursor-not-allowed disabled:opacity-70 transition-all"
+              >
+                {signingIn ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    <span>Menghubungkan Akun Google...</span>
+                  </>
+                ) : (
+                  <>
+                    <LogIn className="h-4 w-4" />
+                    <span>Masuk dengan Google</span>
+                  </>
+                )}
+              </button>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200/70 bg-emerald-50/50 px-4 py-3">
-            <div className="flex items-center gap-2.5 text-xs text-slate-700">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-              <div>
+              <div className="rounded-xl border border-sky-200/80 bg-sky-50/70 px-4 py-3.5 text-xs leading-relaxed text-slate-700">
                 <p className="font-semibold text-[#0B2545]">
-                  Akun Petugas Contoh
+                  Sinkronisasi Otomatis Laptop &amp; HP
                 </p>
-                <p className="mt-0.5 font-mono text-xs text-slate-600">
-                  petugas · 123456
+                <p className="mt-1 text-slate-600">
+                  Gunakan akun Google yang sama di laptop dan HP agar seluruh data pasien, kamar, rawat inap, serta riwayat keluhan langsung muncul di semua perangkat.
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleFillDemo}
-              className="rounded-xl border border-emerald-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-colors whitespace-nowrap"
-            >
-              Isi Otomatis
-            </button>
-          </div>
+          )}
         </div>
       </div>
     </div>
