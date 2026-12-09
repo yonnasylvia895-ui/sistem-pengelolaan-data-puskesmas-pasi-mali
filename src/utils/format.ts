@@ -69,3 +69,15 @@ export function generateId(prefix: string): string {
 export function isSedangDirawat(tanggalKeluar: string): boolean {
   return !tanggalKeluar || tanggalKeluar.trim() === '';
 }
+
+export function maskNik(nik?: string): string {
+  const clean = (nik || '').replace(/\s+/g, '');
+  if (!clean) return '-';
+  if (clean.length <= 6) {
+    return `${clean.slice(0, 2)}${'•'.repeat(Math.max(2, clean.length - 2))}`;
+  }
+  const visibleStart = clean.slice(0, 4);
+  const visibleEnd = clean.slice(-4);
+  const maskedMiddle = '•'.repeat(Math.max(4, clean.length - 8));
+  return `${visibleStart}${maskedMiddle}${visibleEnd}`;
+}

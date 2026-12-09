@@ -85,6 +85,16 @@ function loadKamarSafely(): Kamar[] {
   ];
 }
 
+function loadPasienSafely(): Pasien[] {
+  const loaded = loadFromStorage<Pasien[]>(STORAGE_KEYS.PASIEN, INITIAL_PASIEN);
+  if (!Array.isArray(loaded)) return INITIAL_PASIEN;
+  return loaded.map((p) => {
+    if (p.nik && p.nik.trim() !== '') return p;
+    const seedMatch = INITIAL_PASIEN.find((s) => s.id === p.id);
+    return seedMatch?.nik ? { ...p, nik: seedMatch.nik } : p;
+  });
+}
+
 export default function App() {
   const [session, setSession] = useState<PetugasSession | null>(() =>
     loadSession()
@@ -95,7 +105,7 @@ export default function App() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const [pasienList, setPasienList] = useState<Pasien[]>(() =>
-    loadFromStorage<Pasien[]>(STORAGE_KEYS.PASIEN, INITIAL_PASIEN)
+    loadPasienSafely()
   );
   const [kamarList, setKamarList] = useState<Kamar[]>(() => loadKamarSafely());
   const [rawatInapList, setRawatInapList] = useState<RawatInap[]>(() =>
@@ -187,6 +197,7 @@ export default function App() {
           ? {
               ...ri,
               pasienNamaFallback: updated.nama,
+              pasienNikFallback: updated.nik || '',
               pasienJenisKelaminFallback: updated.jenisKelamin,
             }
           : ri

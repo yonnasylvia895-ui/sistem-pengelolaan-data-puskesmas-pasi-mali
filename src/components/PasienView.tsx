@@ -6,6 +6,7 @@ import {
   generateId,
   getTodayIso,
   isSedangDirawat,
+  maskNik,
 } from '../utils/format';
 import { ConfirmModal } from './ConfirmModal';
 
@@ -18,6 +19,7 @@ interface PasienViewProps {
 }
 
 interface PasienFormState {
+  nik: string;
   nama: string;
   jenisKelamin: JenisKelamin;
   tanggalLahir: string;
@@ -26,6 +28,7 @@ interface PasienFormState {
 }
 
 const EMPTY_FORM: PasienFormState = {
+  nik: '',
   nama: '',
   jenisKelamin: 'Laki-laki',
   tanggalLahir: '',
@@ -60,10 +63,13 @@ export function PasienView({
 
   const filteredPasien = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const qDigits = q.replace(/\D/g, '');
     if (!q) return pasienList;
     return pasienList.filter(
       (p) =>
         p.nama.toLowerCase().includes(q) ||
+        (p.nik && p.nik.toLowerCase().includes(q)) ||
+        (qDigits && p.nik && p.nik.includes(qDigits)) ||
         p.jenisKelamin.toLowerCase().includes(q) ||
         p.alamat.toLowerCase().includes(q) ||
         p.nomorTelepon.toLowerCase().includes(q)
@@ -81,6 +87,7 @@ export function PasienView({
   const openEditModal = (pasien: Pasien) => {
     setEditingId(pasien.id);
     setForm({
+      nik: pasien.nik || '',
       nama: pasien.nama,
       jenisKelamin: pasien.jenisKelamin,
       tanggalLahir: pasien.tanggalLahir,
@@ -115,12 +122,26 @@ export function PasienView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const nikClean = form.nik.replace(/\D/g, '');
     const nama = form.nama.trim().replace(/\s+/g, ' ');
     const alamat = form.alamat.trim().replace(/\s+/g, ' ');
     const telp = form.nomorTelepon.trim();
 
-    if (!nama || !form.tanggalLahir || !alamat || !telp) {
+    if (!nikClean || !nama || !form.tanggalLahir || !alamat || !telp) {
       setErrorMsg('Semua kolom wajib diisi.');
+      return;
+    }
+
+    if (!/^\d{16}$/.test(nikClean)) {
+      setErrorMsg('NIK wajib terdiri dari tepat 16 digit angka.');
+      return;
+    }
+
+    const isDuplicateNik = pasienList.some(
+      (p) => p.id !== editingId && p.nik && p.nik.replace(/\D/g, '') === nikClean
+    );
+    if (isDuplicateNik) {
+      setErrorMsg('NIK tersebut sudah terdaftar pada data pasien lain.');
       return;
     }
 
@@ -169,6 +190,7 @@ export function PasienView({
 
       onUpdatePasien({
         id: editingId,
+        nik: nikClean,
         nama,
         jenisKelamin: form.jenisKelamin,
         tanggalLahir: form.tanggalLahir,
@@ -178,6 +200,7 @@ export function PasienView({
     } else {
       onAddPasien({
         id: generateId('psn'),
+        nik: nikClean,
         nama,
         jenisKelamin: form.jenisKelamin,
         tanggalLahir: form.tanggalLahir,
@@ -237,7 +260,7 @@ export function PasienView({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama, alamat, atau nomor telepon..."
+              placeholder="Cari nama, NIK, alamat, atau no. telepon..."
               aria-label="Cari data pasien"
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
             />
@@ -283,6 +306,7 @@ export function PasienView({
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-600">
                   <th className="px-5 py-3.5">Nama Lengkap</th>
+                  <th className="px-5 py-3.5">NIK</th>
                   <th className="px-5 py-3.5">Jenis Kelamin</th>
                   <th className="px-5 py-3.5">Tanggal Lahir</th>
                   <th className="px-5 py-3.5">Alamat</th>
@@ -298,6 +322,9 @@ export function PasienView({
                   >
                     <td className="px-5 py-4 font-semibold text-slate-900">
                       {pasien.nama}
+                    </td>
+                    <td className="px-5 py-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                      {maskNik(pasien.nik)}
                     </td>
                     <td className="px-5 py-4 text-slate-700 whitespace-nowrap">
                       {pasien.jenisKelamin}
@@ -378,6 +405,34 @@ export function PasienView({
                   {errorMsg}
                 </div>
               )}
+
+              <div>
+                <label
+                  htmlFor="nikPasien"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  NIK (Nomor Induk Kependudukan)
+                </label>
+                <input
+                  id="nikPasien"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={16}
+                  required
+                  value={form.nik}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      nik: e.target.value.replace(/\D/g, '').slice(0, 16),
+                    })
+                  }
+                  placeholder="Masukkan 16 digit NIK sesuai KTP/KK"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm text-slate-900 tabular-nums focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                />
+                <p className="mt-1.5 text-xs text-slate-500">
+                  Diperlukan untuk pencatatan riwayat keluhan dan disamarkan pada tampilan laporan.
+                </p>
+              </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>

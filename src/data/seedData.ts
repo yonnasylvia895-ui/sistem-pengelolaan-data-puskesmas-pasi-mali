@@ -27,6 +27,7 @@ export const PETUGAS_ACCOUNTS = [
 export const INITIAL_PASIEN: Pasien[] = [
   {
     id: 'psn-001',
+    nik: '7301011504820001',
     nama: 'Ahmad Fauzi',
     jenisKelamin: 'Laki-laki',
     tanggalLahir: '1982-04-15',
@@ -35,6 +36,7 @@ export const INITIAL_PASIEN: Pasien[] = [
   },
   {
     id: 'psn-002',
+    nik: '7301016208910002',
     nama: 'Siti Aminah',
     jenisKelamin: 'Perempuan',
     tanggalLahir: '1991-08-22',
@@ -43,6 +45,7 @@ export const INITIAL_PASIEN: Pasien[] = [
   },
   {
     id: 'psn-003',
+    nik: '7301010311750001',
     nama: 'Rahmat Hidayat',
     jenisKelamin: 'Laki-laki',
     tanggalLahir: '1975-11-03',
@@ -51,6 +54,7 @@ export const INITIAL_PASIEN: Pasien[] = [
   },
   {
     id: 'psn-004',
+    nik: '7301015902980003',
     nama: 'Nurhayati Mansur',
     jenisKelamin: 'Perempuan',
     tanggalLahir: '1998-02-19',
@@ -59,6 +63,7 @@ export const INITIAL_PASIEN: Pasien[] = [
   },
   {
     id: 'psn-005',
+    nik: '7301013006680001',
     nama: 'Hendri Gunawan',
     jenisKelamin: 'Laki-laki',
     tanggalLahir: '1968-06-30',
@@ -67,6 +72,7 @@ export const INITIAL_PASIEN: Pasien[] = [
   },
   {
     id: 'psn-006',
+    nik: '7301015009030002',
     nama: 'Kartini Rahman',
     jenisKelamin: 'Perempuan',
     tanggalLahir: '2003-09-10',

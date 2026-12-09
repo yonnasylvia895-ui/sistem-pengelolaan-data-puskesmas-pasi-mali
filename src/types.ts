@@ -4,6 +4,7 @@ export type JenisKelamin = 'Laki-laki' | 'Perempuan';
 
 export interface Pasien {
   id: string;
+  nik?: string;
   nama: string;
   jenisKelamin: JenisKelamin;
   tanggalLahir: string;
@@ -25,7 +26,11 @@ export interface RawatInap {
   nomorBed: number;
   tanggalMasuk: string;
   tanggalKeluar: string;
+  keluhan?: string;
+  diagnosis?: string;
+  catatanTambahan?: string;
   pasienNamaFallback?: string;
+  pasienNikFallback?: string;
   pasienJenisKelaminFallback?: JenisKelamin;
   kamarNamaFallback?: string;
 }

@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { Kamar, Pasien, RawatInap } from '../types';
 import {
   formatTanggalId,
   generateId,
   getTodayIso,
   isSedangDirawat,
+  maskNik,
 } from '../utils/format';
 import { ConfirmModal } from './ConfirmModal';
 
@@ -24,6 +25,9 @@ interface RawatInapFormState {
   nomorBed: string;
   tanggalMasuk: string;
   tanggalKeluar: string;
+  keluhan: string;
+  diagnosis: string;
+  catatanTambahan: string;
 }
 
 type StatusFilter = 'semua' | 'aktif' | 'keluar';
@@ -46,13 +50,22 @@ export function RawatInapView({
     nomorBed: '',
     tanggalMasuk: '',
     tanggalKeluar: '',
+    keluhan: '',
+    diagnosis: '',
+    catatanTambahan: '',
   });
   const [errorMsg, setErrorMsg] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<RawatInap | null>(null);
+  const [detailTarget, setDetailTarget] = useState<RawatInap | null>(null);
 
   const resolvePasienNama = (item: RawatInap) => {
     const found = pasienList.find((p) => p.id === item.pasienId);
     return found ? found.nama : item.pasienNamaFallback || 'Pasien tidak ditemukan';
+  };
+
+  const resolvePasienNik = (item: RawatInap) => {
+    const found = pasienList.find((p) => p.id === item.pasienId);
+    return found?.nik || item.pasienNikFallback || '';
   };
 
   const resolveKamarNama = (item: RawatInap) => {
@@ -62,6 +75,7 @@ export function RawatInapView({
 
   const filteredList = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const qDigits = q.replace(/\D/g, '');
     return [...rawatInapList]
       .filter((item) => {
         const aktif = isSedangDirawat(item.tanggalKeluar);
@@ -69,12 +83,19 @@ export function RawatInapView({
         if (statusFilter === 'keluar' && aktif) return false;
         if (!q) return true;
         const nama = resolvePasienNama(item).toLowerCase();
+        const nik = resolvePasienNik(item).toLowerCase();
         const kamar = resolveKamarNama(item).toLowerCase();
         const bed = `bed ${item.nomorBed}`;
+        const keluhan = (item.keluhan || '').toLowerCase();
+        const diagnosis = (item.diagnosis || '').toLowerCase();
         return (
           nama.includes(q) ||
+          (nik && nik.includes(q)) ||
+          (qDigits && nik && nik.includes(qDigits)) ||
           kamar.includes(q) ||
           bed.includes(q) ||
+          keluhan.includes(q) ||
+          diagnosis.includes(q) ||
           item.tanggalMasuk.includes(q)
         );
       })
@@ -142,6 +163,9 @@ export function RawatInapView({
       nomorBed: firstBed,
       tanggalMasuk: getTodayIso(),
       tanggalKeluar: '',
+      keluhan: '',
+      diagnosis: '',
+      catatanTambahan: '',
     });
     setErrorMsg('');
     setIsFormOpen(true);
@@ -155,6 +179,9 @@ export function RawatInapView({
       nomorBed: String(item.nomorBed),
       tanggalMasuk: item.tanggalMasuk,
       tanggalKeluar: item.tanggalKeluar,
+      keluhan: item.keluhan || '',
+      diagnosis: item.diagnosis || '',
+      catatanTambahan: item.catatanTambahan || '',
     });
     setErrorMsg('');
     setIsFormOpen(true);
@@ -232,6 +259,15 @@ export function RawatInapView({
       return;
     }
 
+    const keluhanClean = form.keluhan.trim().replace(/\s+/g, ' ');
+    const diagnosisClean = form.diagnosis.trim().replace(/\s+/g, ' ');
+    const catatanClean = form.catatanTambahan.trim();
+
+    if (!keluhanClean) {
+      setErrorMsg('Keluhan pasien saat masuk wajib diisi.');
+      return;
+    }
+
     const willBeActive = isSedangDirawat(form.tanggalKeluar);
     if (willBeActive) {
       if (bedNum > selectedKamar.jumlahBed) {
@@ -289,7 +325,11 @@ export function RawatInapView({
       nomorBed: bedNum,
       tanggalMasuk: form.tanggalMasuk,
       tanggalKeluar: form.tanggalKeluar,
+      keluhan: keluhanClean,
+      diagnosis: diagnosisClean,
+      catatanTambahan: catatanClean,
       pasienNamaFallback: selectedPasien.nama,
+      pasienNikFallback: selectedPasien.nik || '',
       pasienJenisKelaminFallback: selectedPasien.jenisKelamin,
       kamarNamaFallback: selectedKamar.namaKamar,
     };
@@ -357,7 +397,7 @@ export function RawatInapView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari pasien, kamar, atau bed..."
+                placeholder="Cari pasien, NIK, keluhan, atau kamar..."
                 aria-label="Cari data rawat inap"
                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-[#0284C7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               />
@@ -444,8 +484,8 @@ export function RawatInapView({
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-600">
                   <th className="px-5 py-3.5">Nama Pasien</th>
-                  <th className="px-5 py-3.5">Kamar</th>
-                  <th className="px-5 py-3.5">Tempat Tidur</th>
+                  <th className="px-5 py-3.5">Kamar &amp; Bed</th>
+                  <th className="px-5 py-3.5">Keluhan &amp; Diagnosis</th>
                   <th className="px-5 py-3.5">Tanggal Masuk</th>
                   <th className="px-5 py-3.5">Tanggal Keluar</th>
                   <th className="px-5 py-3.5">Status</th>
@@ -456,19 +496,45 @@ export function RawatInapView({
                 {filteredList.map((item) => {
                   const pasienNama = resolvePasienNama(item);
                   const dirawat = isSedangDirawat(item.tanggalKeluar);
+                  const hasKeluhan = Boolean(item.keluhan?.trim());
                   return (
                     <tr
                       key={item.id}
                       className="hover:bg-sky-50/50 transition-colors"
                     >
-                      <td className="px-5 py-4 font-semibold text-slate-900">
-                        {pasienNama}
+                      <td className="px-5 py-4">
+                        <p className="font-semibold text-slate-900">
+                          {pasienNama}
+                        </p>
+                        <p className="mt-0.5 font-mono text-xs text-slate-500 tabular-nums">
+                          NIK: {maskNik(resolvePasienNik(item))}
+                        </p>
                       </td>
-                      <td className="px-5 py-4 text-slate-700 whitespace-nowrap">
-                        {resolveKamarNama(item)}
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <p className="text-slate-700 font-medium">
+                          {resolveKamarNama(item)}
+                        </p>
+                        <p className="mt-0.5 font-mono text-xs font-medium text-[#0B2545] tabular-nums">
+                          Bed {item.nomorBed}
+                        </p>
                       </td>
-                      <td className="px-5 py-4 font-mono text-xs font-medium text-[#0B2545] tabular-nums whitespace-nowrap">
-                        Bed {item.nomorBed}
+                      <td className="px-5 py-4 max-w-xs">
+                        {hasKeluhan ? (
+                          <div>
+                            <p className="text-sm text-slate-800 line-clamp-2">
+                              {item.keluhan}
+                            </p>
+                            {item.diagnosis?.trim() && (
+                              <p className="mt-0.5 text-xs text-slate-500 truncate">
+                                Diagnosis: {item.diagnosis}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">
+                            Belum ada catatan keluhan
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
                         {formatTanggalId(item.tanggalMasuk)}
@@ -489,8 +555,17 @@ export function RawatInapView({
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
+                            onClick={() => setDetailTarget(item)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-[#0B2545] transition-colors"
+                            aria-label={`Lihat detail rawat inap ${pasienNama}`}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>Detail</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => openEditModal(item)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-[#0B2545] transition-colors"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-sky-300 hover:bg-sky-50 hover:text-[#0B2545] transition-colors"
                             aria-label={`Edit rawat inap ${pasienNama}`}
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -499,7 +574,7 @@ export function RawatInapView({
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(item)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
                             aria-label={`Hapus rawat inap ${pasienNama}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -736,6 +811,64 @@ export function RawatInapView({
                 </div>
               </div>
 
+              <div>
+                <label
+                  htmlFor="keluhanPasien"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Keluhan Pasien
+                </label>
+                <textarea
+                  id="keluhanPasien"
+                  rows={2}
+                  required
+                  value={form.keluhan}
+                  onChange={(e) =>
+                    setForm({ ...form, keluhan: e.target.value })
+                  }
+                  placeholder="Catat keluhan yang dialami pasien saat masuk rawat inap"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="diagnosisPasien"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Diagnosis
+                </label>
+                <input
+                  id="diagnosisPasien"
+                  type="text"
+                  value={form.diagnosis}
+                  onChange={(e) =>
+                    setForm({ ...form, diagnosis: e.target.value })
+                  }
+                  placeholder="Contoh: Observasi Febris, ISPA, atau diagnosis medis"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="catatanTambahan"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Catatan Tambahan (Opsional)
+                </label>
+                <textarea
+                  id="catatanTambahan"
+                  rows={2}
+                  value={form.catatanTambahan}
+                  onChange={(e) =>
+                    setForm({ ...form, catatanTambahan: e.target.value })
+                  }
+                  placeholder="Catatan tindakan, riwayat alergi, atau keterangan perawatan lainnya"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                />
+              </div>
+
               <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
                 <button
                   type="button"
@@ -752,6 +885,143 @@ export function RawatInapView({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Detail Rawat Inap & Keluhan */}
+      {detailTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="rawat-inap-detail-title"
+        >
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-6 py-4">
+              <div>
+                <h3
+                  id="rawat-inap-detail-title"
+                  className="text-base font-bold text-[#0B2545]"
+                >
+                  Detail Rawat Inap &amp; Keluhan Pasien
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {resolvePasienNama(detailTarget)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailTarget(null)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
+                aria-label="Tutup detail"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-5 p-6 text-sm">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <p className="text-xs font-medium text-slate-500">Nama Pasien</p>
+                  <p className="mt-1 font-semibold text-slate-900">
+                    {resolvePasienNama(detailTarget)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-500">
+                    NIK (Disamarkan)
+                  </p>
+                  <p className="mt-1 font-mono text-xs font-semibold text-slate-800 tabular-nums">
+                    {maskNik(resolvePasienNik(detailTarget))}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-500">
+                    Kamar &amp; Tempat Tidur
+                  </p>
+                  <p className="mt-1 font-medium text-slate-800">
+                    {resolveKamarNama(detailTarget)} · Bed {detailTarget.nomorBed}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-500">Status</p>
+                  <p
+                    className={`mt-1 font-semibold ${
+                      isSedangDirawat(detailTarget.tanggalKeluar)
+                        ? 'text-[#0284C7]'
+                        : 'text-emerald-700'
+                    }`}
+                  >
+                    {isSedangDirawat(detailTarget.tanggalKeluar)
+                      ? 'Masih Dirawat'
+                      : 'Sudah Keluar'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-500">Tanggal Masuk</p>
+                  <p className="mt-1 text-slate-800 tabular-nums">
+                    {formatTanggalId(detailTarget.tanggalMasuk)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-500">Tanggal Keluar</p>
+                  <p className="mt-1 text-slate-800 tabular-nums">
+                    {isSedangDirawat(detailTarget.tanggalKeluar)
+                      ? '-'
+                      : formatTanggalId(detailTarget.tanggalKeluar)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4 border-t border-slate-200 pt-4">
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">
+                    Keluhan Pasien
+                  </p>
+                  <p className="mt-1 leading-relaxed text-slate-900">
+                    {detailTarget.keluhan?.trim() || 'Belum ada keluhan tercatat.'}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Diagnosis</p>
+                  <p className="mt-1 leading-relaxed text-slate-900">
+                    {detailTarget.diagnosis?.trim() || '-'}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">
+                    Catatan Tambahan
+                  </p>
+                  <p className="mt-1 leading-relaxed text-slate-700 whitespace-pre-line">
+                    {detailTarget.catatanTambahan?.trim() || '-'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const item = detailTarget;
+                    setDetailTarget(null);
+                    openEditModal(item);
+                  }}
+                  className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-[#0B2545] hover:bg-sky-100 transition-colors"
+                >
+                  Edit Data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDetailTarget(null)}
+                  className="rounded-xl bg-[#0B2545] px-4 py-2 text-xs font-semibold text-white hover:bg-[#133A6B] transition-colors"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
