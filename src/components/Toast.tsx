@@ -25,7 +25,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       aria-live="polite"
     >
       <div
-        className={`flex items-start gap-3 rounded-2xl border bg-white p-4 shadow-[0_12px_30px_-8px_rgba(11,37,69,0.22)] transition-all duration-200 ${
+        className={`flex items-start gap-3 rounded-2xl border bg-white p-4 shadow-[0_12px_30px_-8px_rgba(16,185,129,0.2)] transition-all duration-200 ${
           isDelete ? 'border-slate-200' : 'border-emerald-200'
         }`}
       >
@@ -44,7 +44,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-[#0B2545]">{toast.title}</p>
+          <p className="text-sm font-bold text-[#0F2942]">{toast.title}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
             {toast.description}
           </p>

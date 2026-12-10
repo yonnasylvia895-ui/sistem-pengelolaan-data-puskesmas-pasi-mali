@@ -1,3 +1,5 @@
+import { Pasien } from '../types';
+
 const BULAN_ID = [
   'Jan',
   'Feb',
@@ -80,4 +82,44 @@ export function maskNik(nik?: string): string {
   const visibleEnd = clean.slice(-4);
   const maskedMiddle = '•'.repeat(Math.max(4, clean.length - 8));
   return `${visibleStart}${maskedMiddle}${visibleEnd}`;
+}
+
+export function hitungUmurDariTanggalLahir(
+  tanggalLahir?: string
+): number | undefined {
+  if (!tanggalLahir) return undefined;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tanggalLahir.trim());
+  if (!match) return undefined;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10) - 1;
+  const day = parseInt(match[3], 10);
+  const dob = new Date(year, month, day);
+  if (Number.isNaN(dob.getTime())) return undefined;
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const monthDiff = today.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+    age -= 1;
+  }
+  return age >= 0 ? age : 0;
+}
+
+export function resolveUmurPasien(
+  pasien?: Pick<Pasien, 'umur' | 'tanggalLahir'>
+): number | undefined {
+  if (!pasien) return undefined;
+  if (pasien.tanggalLahir) {
+    const calculated = hitungUmurDariTanggalLahir(pasien.tanggalLahir);
+    if (calculated !== undefined) return calculated;
+  }
+  return typeof pasien.umur === 'number' &&
+    !Number.isNaN(pasien.umur) &&
+    pasien.umur >= 0
+    ? pasien.umur
+    : undefined;
+}
+
+export function formatUmur(umur?: number | null): string {
+  if (typeof umur !== 'number' || Number.isNaN(umur) || umur < 0) return '-';
+  return `${umur} tahun`;
 }

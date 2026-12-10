@@ -39,7 +39,7 @@ export function ConfirmModal({
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                 isPrimary
-                  ? 'bg-sky-50 text-[#0B2545]'
+                  ? 'bg-emerald-50 text-emerald-700'
                   : 'bg-red-50 text-red-600'
               }`}
             >
@@ -53,7 +53,7 @@ export function ConfirmModal({
               <h3
                 id="confirm-modal-title"
                 className={`text-base font-bold ${
-                  isPrimary ? 'text-[#0B2545]' : 'text-slate-900'
+                  isPrimary ? 'text-[#0F2942]' : 'text-slate-900'
                 }`}
               >
                 {title}
@@ -86,7 +86,7 @@ export function ConfirmModal({
             onClick={onConfirm}
             className={`rounded-xl px-4 py-2 text-sm font-semibold text-white transition-colors whitespace-nowrap ${
               isPrimary
-                ? 'bg-[#0B2545] hover:bg-[#133A6B]'
+                ? 'bg-emerald-600 hover:bg-emerald-700'
                 : 'bg-red-600 hover:bg-red-700'
             }`}
           >

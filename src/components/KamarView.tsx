@@ -135,7 +135,7 @@ export function KamarView({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-[#0B2545] sm:text-2xl">
+        <h2 className="text-xl font-bold text-[#0F2942] sm:text-2xl">
           Data Kamar &amp; Bed
         </h2>
         <p className="mt-1 text-sm text-slate-600">
@@ -145,14 +145,14 @@ export function KamarView({
 
       {/* Ringkasan Keseluruhan Bed */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="flex items-center justify-between rounded-2xl border border-slate-200/85 bg-white px-5 py-4 shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
+        <div className="flex items-center justify-between rounded-2xl border border-emerald-200/80 bg-white px-5 py-4 shadow-[0_2px_10px_-3px_rgba(16,185,129,0.08)]">
           <div>
             <p className="text-xs font-semibold text-slate-500">Total Seluruh Bed</p>
-            <p className="mt-1 text-2xl font-bold text-[#0B2545] tabular-nums">
+            <p className="mt-1 text-2xl font-bold text-[#0F2942] tabular-nums">
               {totalBedAll} Bed
             </p>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0B2545]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-[#0284C7]">
             <BedDouble className="h-5 w-5" />
           </div>
         </div>
@@ -169,31 +169,31 @@ export function KamarView({
           </div>
         </div>
 
-        <div className="flex items-center justify-between rounded-2xl border border-emerald-200/80 bg-white px-5 py-4 shadow-[0_2px_10px_-3px_rgba(5,150,105,0.06)]">
+        <div className="flex items-center justify-between rounded-2xl border border-emerald-200/90 bg-[#F4FCF7] px-5 py-4 shadow-[0_2px_10px_-3px_rgba(16,185,129,0.1)]">
           <div>
-            <p className="text-xs font-semibold text-slate-500">Bed Tersedia</p>
+            <p className="text-xs font-semibold text-emerald-900">Bed Tersedia</p>
             <p className="mt-1 text-2xl font-bold text-emerald-700 tabular-nums">
               {totalTersediaAll} Bed
             </p>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-xs">
             <CheckCircle2 className="h-5 w-5" />
           </div>
         </div>
       </div>
 
       {/* Tabel Ringkasan Data Kamar */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-4">
+      <div className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-[0_2px_10px_-3px_rgba(16,185,129,0.06)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-5 py-4">
           <div>
-            <h3 className="text-base font-bold text-[#0B2545]">
+            <h3 className="text-base font-bold text-[#0F2942]">
               Tabel Ringkasan Kamar
             </h3>
             <p className="mt-0.5 text-xs text-slate-500">
               Rekapitulasi kapasitas tempat tidur dan tingkat okupansi setiap kamar
             </p>
           </div>
-          <span className="text-xs font-medium text-slate-500 tabular-nums">
+          <span className="text-xs font-medium text-emerald-800 tabular-nums">
             {kamarList.length} Kamar Aktif
           </span>
         </div>
@@ -201,7 +201,7 @@ export function KamarView({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-600">
+              <tr className="border-b border-emerald-100 bg-[#F4FBF7] text-xs font-semibold text-emerald-900">
                 <th className="px-5 py-3.5">Nama Kamar</th>
                 <th className="px-5 py-3.5">Peruntukan</th>
                 <th className="px-5 py-3.5">Jumlah Tempat Tidur</th>
@@ -211,7 +211,7 @@ export function KamarView({
                 <th className="px-5 py-3.5 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/80">
+            <tbody className="divide-y divide-emerald-100/70">
               {kamarList.map((kamar) => {
                 const terisi = getActiveAdmissionsForRoom(kamar.id).length;
                 const tersedia = Math.max(0, kamar.jumlahBed - terisi);
@@ -223,9 +223,9 @@ export function KamarView({
                 return (
                   <tr
                     key={kamar.id}
-                    className="hover:bg-sky-50/50 transition-colors"
+                    className="hover:bg-emerald-50/50 transition-colors"
                   >
-                    <td className="px-5 py-4 font-semibold text-[#0B2545] whitespace-nowrap">
+                    <td className="px-5 py-4 font-semibold text-[#0F2942] whitespace-nowrap">
                       {kamar.namaKamar}
                     </td>
                     <td className="px-5 py-4 text-slate-600 whitespace-nowrap">
@@ -257,7 +257,7 @@ export function KamarView({
                       <button
                         type="button"
                         onClick={() => openEditModal(kamar)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-[#0B2545] hover:bg-sky-100 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#F2FBF6] px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         <span>Atur Bed</span>
@@ -289,19 +289,19 @@ export function KamarView({
           return (
             <div
               key={kamar.id}
-              className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]"
+              className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-[0_2px_10px_-3px_rgba(16,185,129,0.06)]"
             >
               {/* Header Kamar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/70 px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 bg-[#F4FBF7] px-5 py-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0B2545] text-sky-200 shadow-xs">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
                     <BedDouble className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-[#0B2545]">
+                    <h3 className="text-base font-bold text-[#0F2942]">
                       {kamar.namaKamar}
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-600">
                       Khusus pasien {kamar.untukJenisKelamin.toLowerCase()}
                     </p>
                   </div>
@@ -309,23 +309,23 @@ export function KamarView({
 
                 {/* Kontrol Pengaturan Jumlah Bed */}
                 <div className="flex items-center gap-2">
-                  <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white">
+                  <div className="inline-flex items-center rounded-xl border border-emerald-200 bg-white">
                     <button
                       type="button"
                       onClick={() => handleQuickAdjust(kamar, -1)}
-                      className="rounded-l-xl p-2 text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="rounded-l-xl p-2 text-slate-700 hover:bg-emerald-50 transition-colors"
                       aria-label={`Kurangi jumlah bed ${kamar.namaKamar}`}
                       title="Kurangi 1 bed"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
-                    <span className="px-3 text-xs font-semibold text-[#0B2545] tabular-nums whitespace-nowrap">
+                    <span className="px-3 text-xs font-semibold text-[#0F2942] tabular-nums whitespace-nowrap">
                       {kamar.jumlahBed} Bed
                     </span>
                     <button
                       type="button"
                       onClick={() => handleQuickAdjust(kamar, 1)}
-                      className="rounded-r-xl p-2 text-slate-700 hover:bg-slate-100 transition-colors"
+                      className="rounded-r-xl p-2 text-slate-700 hover:bg-emerald-50 transition-colors"
                       aria-label={`Tambah jumlah bed ${kamar.namaKamar}`}
                       title="Tambah 1 bed"
                     >
@@ -336,7 +336,7 @@ export function KamarView({
                   <button
                     type="button"
                     onClick={() => openEditModal(kamar)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-[#0B2545] hover:bg-sky-100 transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 transition-colors whitespace-nowrap"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                     <span>Atur Bed</span>
@@ -351,11 +351,11 @@ export function KamarView({
               )}
 
               {/* Info Ringkas Bed Kamar */}
-              <div className="border-b border-slate-200/80 px-5 py-4">
+              <div className="border-b border-emerald-100 px-5 py-4">
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div className="rounded-xl bg-slate-50 px-3 py-2.5">
                     <p className="text-xs text-slate-500">Jumlah Bed</p>
-                    <p className="mt-0.5 text-base font-bold text-[#0B2545] tabular-nums">
+                    <p className="mt-0.5 text-base font-bold text-[#0F2942] tabular-nums">
                       {kamar.jumlahBed}
                     </p>
                   </div>
@@ -365,8 +365,8 @@ export function KamarView({
                       {terisi}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-emerald-50/80 px-3 py-2.5">
-                    <p className="text-xs text-emerald-700/80">Tersedia</p>
+                  <div className="rounded-xl bg-emerald-50/85 px-3 py-2.5">
+                    <p className="text-xs text-emerald-800/80">Tersedia</p>
                     <p className="mt-0.5 text-base font-bold text-emerald-700 tabular-nums">
                       {tersedia}
                     </p>
@@ -403,11 +403,11 @@ export function KamarView({
                         className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-3 transition-colors ${
                           isOccupied
                             ? 'border-red-200/90 bg-red-50/55'
-                            : 'border-emerald-200/90 bg-emerald-50/45'
+                            : 'border-emerald-200/90 bg-[#F2FBF6]'
                         }`}
                       >
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-[#0B2545] tabular-nums">
+                          <p className="text-sm font-bold text-[#0F2942] tabular-nums">
                             Bed {bedNo}
                           </p>
                           <p className="truncate text-xs text-slate-600">
@@ -434,26 +434,26 @@ export function KamarView({
       {/* Modal Atur Jumlah Bed */}
       {editingKamar && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="atur-bed-modal-title"
         >
-          <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-6 py-4">
+          <div className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-emerald-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-emerald-100 bg-[#F4FBF7] px-6 py-4">
               <div>
                 <h3
                   id="atur-bed-modal-title"
-                  className="text-base font-bold text-[#0B2545]"
+                  className="text-base font-bold text-[#0F2942]"
                 >
                   Atur Jumlah Bed
                 </h3>
-                <p className="text-xs text-slate-500">{editingKamar.namaKamar}</p>
+                <p className="text-xs text-slate-600">{editingKamar.namaKamar}</p>
               </div>
               <button
                 type="button"
                 onClick={closeEditModal}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-100/70 hover:text-emerald-800 transition-colors"
                 aria-label="Tutup form"
               >
                 <X className="h-5 w-5" />
@@ -482,7 +482,7 @@ export function KamarView({
                   required
                   value={bedCountInput}
                   onChange={(e) => setBedCountInput(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                  className="mt-1.5 w-full rounded-xl border border-emerald-200 px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 />
                 <p className="mt-2 text-xs text-slate-500 tabular-nums">
                   Saat ini ada{' '}
@@ -493,7 +493,7 @@ export function KamarView({
                 </p>
               </div>
 
-              <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
+              <div className="flex items-center justify-end gap-3 border-t border-emerald-100 pt-4">
                 <button
                   type="button"
                   onClick={closeEditModal}
@@ -503,7 +503,7 @@ export function KamarView({
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#0B2545] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#133A6B] transition-colors"
+                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 transition-colors"
                 >
                   Simpan
                 </button>

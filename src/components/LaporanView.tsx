@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Download,
   Eye,
+  FileSpreadsheet,
   Printer,
   RotateCcw,
   Search,
@@ -9,18 +10,22 @@ import {
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { Kamar, Pasien, RawatInap } from '../types';
+import * as XLSX from 'xlsx';
+import { Kamar, ObatPasien, Pasien, RawatInap } from '../types';
 import {
   formatTanggalId,
+  formatUmur,
   getTodayIso,
   isSedangDirawat,
   maskNik,
+  resolveUmurPasien,
 } from '../utils/format';
 
 interface LaporanViewProps {
   rawatInapList: RawatInap[];
   pasienList: Pasien[];
   kamarList: Kamar[];
+  obatPasienList?: ObatPasien[];
 }
 
 type StatusFilter = 'semua' | 'aktif' | 'keluar';
@@ -30,55 +35,96 @@ export function LaporanView({
   rawatInapList,
   pasienList,
   kamarList,
+  obatPasienList = [],
 }: LaporanViewProps) {
   const [activeTab, setActiveTab] = useState<LaporanTab>('rawat-inap');
-  const [tanggalMulai, setTanggalMulai] = useState('');
-  const [tanggalSelesai, setTanggalSelesai] = useState('');
+  const [filterTanggalMasuk, setFilterTanggalMasuk] = useState('');
+  const [filterTanggalKeluar, setFilterTanggalKeluar] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('semua');
   const [searchKeluhan, setSearchKeluhan] = useState('');
   const [detailKeluhan, setDetailKeluhan] = useState<RawatInap | null>(null);
   const [isPrintPreviewOpen, setIsPrintPreviewOpen] = useState(false);
   const [printNotice, setPrintNotice] = useState('');
 
-  const invalidDateRange =
-    Boolean(tanggalMulai && tanggalSelesai && tanggalMulai > tanggalSelesai);
+  const invalidDateRange = Boolean(
+    filterTanggalMasuk &&
+      filterTanggalKeluar &&
+      filterTanggalMasuk > filterTanggalKeluar
+  );
 
   const resolvePasien = (item: RawatInap) => {
     const found = pasienList.find((p) => p.id === item.pasienId);
+    const umur =
+      typeof item.umur === 'number' && !Number.isNaN(item.umur)
+        ? item.umur
+        : resolveUmurPasien(found);
+
     return {
-      nama: found ? found.nama : item.pasienNamaFallback || 'Pasien tidak ditemukan',
+      nama: found
+        ? found.nama
+        : item.pasienNamaFallback || 'Pasien tidak ditemukan',
       nik: found?.nik || item.pasienNikFallback || '',
       jenisKelamin: found
         ? found.jenisKelamin
         : item.pasienJenisKelaminFallback || '-',
+      umur,
     };
   };
 
   const resolveKamar = (item: RawatInap) => {
     const found = kamarList.find((k) => k.id === item.kamarId);
-    return found ? found.namaKamar : item.kamarNamaFallback || 'Kamar tidak ditemukan';
+    return found
+      ? found.namaKamar
+      : item.kamarNamaFallback || 'Kamar tidak ditemukan';
+  };
+
+  const formatVitalsRingkas = (item: RawatInap): string => {
+    const parts: string[] = [];
+    if (item.tensiDarah?.trim()) parts.push(`TD ${item.tensiDarah.trim()}`);
+    if (item.beratBadan?.trim()) parts.push(`BB ${item.beratBadan.trim()} kg`);
+    if (item.tinggiBadan?.trim()) parts.push(`TB ${item.tinggiBadan.trim()} cm`);
+    return parts.length > 0 ? parts.join(' · ') : '-';
   };
 
   const hasSavedComplaint = (item: RawatInap) =>
     Boolean(
       item.keluhan?.trim() ||
         item.diagnosis?.trim() ||
-        item.catatanTambahan?.trim()
+        item.catatanTambahan?.trim() ||
+        item.riwayatPenyakit?.trim()
     );
+
+  const matchesDateFilters = (item: RawatInap) => {
+    if (filterTanggalMasuk && item.tanggalMasuk < filterTanggalMasuk) {
+      return false;
+    }
+    if (
+      filterTanggalKeluar &&
+      (!item.tanggalKeluar || item.tanggalKeluar > filterTanggalKeluar)
+    ) {
+      return false;
+    }
+    return true;
+  };
 
   const filteredData = useMemo(() => {
     if (invalidDateRange) return [];
     return [...rawatInapList]
       .filter((item) => {
-        if (tanggalMulai && item.tanggalMasuk < tanggalMulai) return false;
-        if (tanggalSelesai && item.tanggalMasuk > tanggalSelesai) return false;
+        if (!matchesDateFilters(item)) return false;
         const aktif = isSedangDirawat(item.tanggalKeluar);
         if (statusFilter === 'aktif' && !aktif) return false;
         if (statusFilter === 'keluar' && aktif) return false;
         return true;
       })
       .sort((a, b) => b.tanggalMasuk.localeCompare(a.tanggalMasuk));
-  }, [rawatInapList, tanggalMulai, tanggalSelesai, statusFilter, invalidDateRange]);
+  }, [
+    rawatInapList,
+    filterTanggalMasuk,
+    filterTanggalKeluar,
+    statusFilter,
+    invalidDateRange,
+  ]);
 
   const totalSavedComplaints = useMemo(
     () => rawatInapList.filter(hasSavedComplaint).length,
@@ -93,8 +139,7 @@ export function LaporanView({
     return [...rawatInapList]
       .filter((item) => {
         if (!hasSavedComplaint(item)) return false;
-        if (tanggalMulai && item.tanggalMasuk < tanggalMulai) return false;
-        if (tanggalSelesai && item.tanggalMasuk > tanggalSelesai) return false;
+        if (!matchesDateFilters(item)) return false;
         if (!q) return true;
 
         const pasien = resolvePasien(item);
@@ -111,8 +156,8 @@ export function LaporanView({
   }, [
     rawatInapList,
     pasienList,
-    tanggalMulai,
-    tanggalSelesai,
+    filterTanggalMasuk,
+    filterTanggalKeluar,
     searchKeluhan,
     invalidDateRange,
   ]);
@@ -132,18 +177,24 @@ export function LaporanView({
   const sudahKeluarCount = filteredData.length - masihDirawatCount;
 
   const handleReset = () => {
-    setTanggalMulai('');
-    setTanggalSelesai('');
+    setFilterTanggalMasuk('');
+    setFilterTanggalKeluar('');
     setStatusFilter('semua');
     setSearchKeluhan('');
   };
 
-  const periodeLabel =
-    tanggalMulai || tanggalSelesai
-      ? `${tanggalMulai ? formatTanggalId(tanggalMulai) : 'Awal'} s/d ${
-          tanggalSelesai ? formatTanggalId(tanggalSelesai) : 'Sekarang'
-        }`
-      : 'Semua Tanggal';
+  const periodeLabel = useMemo(() => {
+    if (filterTanggalMasuk && filterTanggalKeluar) {
+      return `Masuk ${formatTanggalId(filterTanggalMasuk)} s/d Keluar ${formatTanggalId(filterTanggalKeluar)}`;
+    }
+    if (filterTanggalMasuk) {
+      return `Tanggal Masuk mulai ${formatTanggalId(filterTanggalMasuk)}`;
+    }
+    if (filterTanggalKeluar) {
+      return `Tanggal Keluar s/d ${formatTanggalId(filterTanggalKeluar)}`;
+    }
+    return 'Semua Tanggal';
+  }, [filterTanggalMasuk, filterTanggalKeluar]);
 
   const handleOpenPrintPreview = () => {
     setPrintNotice('');
@@ -169,10 +220,275 @@ export function LaporanView({
       window.removeEventListener('beforeprint', onBeforePrint);
       if (!beforePrintFired) {
         setPrintNotice(
-          'Dialog cetak browser dibatasi oleh tampilan pratinjau. Gunakan tombol Unduh PDF untuk menyimpan dan mencetak laporan.'
+          'Dialog cetak browser dibatasi oleh tampilan pratinjau. Gunakan tombol Unduh PDF atau Export Excel untuk menyimpan laporan.'
         );
       }
     }, 300);
+  };
+
+  const handleExportExcel = () => {
+    const wb = XLSX.utils.book_new();
+    const statusLabel =
+      statusFilter === 'aktif'
+        ? 'Masih Dirawat'
+        : statusFilter === 'keluar'
+        ? 'Sudah Keluar'
+        : 'Semua Status';
+
+    // Sheet 1: Data Pasien Rawat Inap (mengikuti filter tanggal & status)
+    const rawatInapHeader = [
+      'No.',
+      'Nama Pasien',
+      'NIK (Disamarkan)',
+      'Jenis Kelamin',
+      'Umur (Tahun)',
+      'Kamar',
+      'Tempat Tidur',
+      'Tensi Darah',
+      'Berat Badan (kg)',
+      'Tinggi Badan (cm)',
+      'Riwayat Penyakit',
+      'Keluhan Pasien',
+      'Diagnosis',
+      'Catatan Tambahan',
+      'Tanggal Masuk',
+      'Tanggal Keluar',
+      'Status',
+    ];
+
+    const rawatInapRows = filteredData.map((item, idx) => {
+      const pasien = resolvePasien(item);
+      const dirawat = isSedangDirawat(item.tanggalKeluar);
+      return [
+        idx + 1,
+        pasien.nama,
+        maskNik(pasien.nik),
+        pasien.jenisKelamin,
+        pasien.umur !== undefined ? pasien.umur : '-',
+        resolveKamar(item),
+        `Bed ${item.nomorBed}`,
+        item.tensiDarah?.trim() || '-',
+        item.beratBadan?.trim() || '-',
+        item.tinggiBadan?.trim() || '-',
+        item.riwayatPenyakit?.trim() || '-',
+        item.keluhan?.trim() || '-',
+        item.diagnosis?.trim() || '-',
+        item.catatanTambahan?.trim() || '-',
+        formatTanggalId(item.tanggalMasuk),
+        dirawat ? '-' : formatTanggalId(item.tanggalKeluar),
+        dirawat ? 'Masih Dirawat' : 'Sudah Keluar',
+      ];
+    });
+
+    const sheet1Data = [
+      ['UPTD PUSKESMAS PASI MALI'],
+      ['Laporan Data Pasien Rawat Inap'],
+      [`Periode: ${periodeLabel} | Status: ${statusLabel}`],
+      [`Diekspor pada: ${formatTanggalId(getTodayIso())}`],
+      [],
+      rawatInapHeader,
+      ...(rawatInapRows.length > 0
+        ? rawatInapRows
+        : [['-', 'Tidak ada data pasien rawat inap pada filter yang dipilih.']]),
+    ];
+
+    const ws1 = XLSX.utils.aoa_to_sheet(sheet1Data);
+    ws1['!cols'] = [
+      { wch: 6 },
+      { wch: 24 },
+      { wch: 20 },
+      { wch: 15 },
+      { wch: 13 },
+      { wch: 16 },
+      { wch: 14 },
+      { wch: 15 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 26 },
+      { wch: 30 },
+      { wch: 24 },
+      { wch: 28 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 16 },
+    ];
+    XLSX.utils.book_append_sheet(wb, ws1, 'Data Pasien Rawat Inap');
+
+    // Sheet 2: Riwayat Keluhan Pasien (mengikuti filter tanggal & pencarian nama/NIK)
+    const keluhanHeader = [
+      'No.',
+      'Tanggal Masuk',
+      'Nama Pasien',
+      'NIK (Disamarkan)',
+      'Jenis Kelamin',
+      'Umur (Tahun)',
+      'Tensi Darah',
+      'Berat Badan (kg)',
+      'Tinggi Badan (cm)',
+      'Riwayat Penyakit',
+      'Keluhan Pasien',
+      'Diagnosis',
+      'Catatan Tambahan',
+      'Kamar',
+      'Tempat Tidur',
+      'Tanggal Keluar',
+      'Status',
+    ];
+
+    const keluhanRows = filteredKeluhanData.map((item, idx) => {
+      const pasien = resolvePasien(item);
+      const dirawat = isSedangDirawat(item.tanggalKeluar);
+      return [
+        idx + 1,
+        formatTanggalId(item.tanggalMasuk),
+        pasien.nama,
+        maskNik(pasien.nik),
+        pasien.jenisKelamin,
+        pasien.umur !== undefined ? pasien.umur : '-',
+        item.tensiDarah?.trim() || '-',
+        item.beratBadan?.trim() || '-',
+        item.tinggiBadan?.trim() || '-',
+        item.riwayatPenyakit?.trim() || '-',
+        item.keluhan?.trim() || '-',
+        item.diagnosis?.trim() || '-',
+        item.catatanTambahan?.trim() || '-',
+        resolveKamar(item),
+        `Bed ${item.nomorBed}`,
+        dirawat ? '-' : formatTanggalId(item.tanggalKeluar),
+        dirawat ? 'Masih Dirawat' : 'Sudah Keluar',
+      ];
+    });
+
+    const sheet2Data = [
+      ['UPTD PUSKESMAS PASI MALI'],
+      ['Laporan Riwayat Keluhan Pasien Rawat Inap'],
+      [
+        `Periode: ${periodeLabel}${
+          searchKeluhan.trim() ? ` | Pencarian: "${searchKeluhan.trim()}"` : ''
+        }`,
+      ],
+      [`Diekspor pada: ${formatTanggalId(getTodayIso())}`],
+      [],
+      keluhanHeader,
+      ...(keluhanRows.length > 0
+        ? keluhanRows
+        : [
+            [
+              '-',
+              '-',
+              'Belum ada riwayat keluhan pasien pada filter yang dipilih.',
+            ],
+          ]),
+    ];
+
+    const ws2 = XLSX.utils.aoa_to_sheet(sheet2Data);
+    ws2['!cols'] = [
+      { wch: 6 },
+      { wch: 16 },
+      { wch: 24 },
+      { wch: 20 },
+      { wch: 15 },
+      { wch: 13 },
+      { wch: 15 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 26 },
+      { wch: 30 },
+      { wch: 24 },
+      { wch: 28 },
+      { wch: 16 },
+      { wch: 14 },
+      { wch: 16 },
+      { wch: 16 },
+    ];
+    XLSX.utils.book_append_sheet(wb, ws2, 'Riwayat Keluhan Pasien');
+
+    // Sheet 3: Obat Pasien (terhubung dengan kunjungan rawat inap yang sesuai filter)
+    const matchingAdmissionIds = new Set(filteredData.map((ri) => ri.id));
+    const filteredObatRows = obatPasienList.filter((obat) =>
+      matchingAdmissionIds.has(obat.rawatInapId)
+    );
+
+    const obatHeader = [
+      'No.',
+      'Nama Pasien',
+      'NIK (Disamarkan)',
+      'Kamar & Bed',
+      'Nama Obat',
+      'Dosis (Resep Dokter)',
+      'Jumlah Obat',
+      'Aturan Pemakaian',
+      'Waktu Pemberian',
+      'Tanggal Pemberian',
+      'Status Pemberian',
+      'Catatan Tambahan',
+    ];
+
+    const obatExcelRows = filteredObatRows.map((obat, idx) => {
+      const pFound = pasienList.find((p) => p.id === obat.pasienId);
+      const riFound = rawatInapList.find((ri) => ri.id === obat.rawatInapId);
+      const namaPasien =
+        pFound?.nama || obat.pasienNamaFallback || 'Pasien tidak ditemukan';
+      const nikPasien = pFound?.nik || obat.pasienNikFallback || '';
+      const kamarInfo = riFound
+        ? `${resolveKamar(riFound)} · Bed ${riFound.nomorBed}`
+        : `${obat.kamarNamaFallback || 'Kamar'}${
+            obat.nomorBedFallback ? ` · Bed ${obat.nomorBedFallback}` : ''
+          }`;
+      return [
+        idx + 1,
+        namaPasien,
+        maskNik(nikPasien),
+        kamarInfo,
+        obat.namaObat,
+        obat.dosis,
+        obat.jumlah,
+        obat.aturanPakai,
+        obat.waktuPemberian,
+        formatTanggalId(obat.tanggalPemberian),
+        obat.status,
+        obat.catatanTambahan?.trim() || '-',
+      ];
+    });
+
+    const sheet3Data = [
+      ['UPTD PUSKESMAS PASI MALI'],
+      ['Laporan Catatan Obat Pasien Rawat Inap'],
+      [`Periode: ${periodeLabel} | Status Rawat Inap: ${statusLabel}`],
+      [`Diekspor pada: ${formatTanggalId(getTodayIso())}`],
+      [],
+      obatHeader,
+      ...(obatExcelRows.length > 0
+        ? obatExcelRows
+        : [
+            [
+              '-',
+              'Belum ada catatan obat pasien pada filter yang dipilih.',
+            ],
+          ]),
+    ];
+
+    const ws3 = XLSX.utils.aoa_to_sheet(sheet3Data);
+    ws3['!cols'] = [
+      { wch: 6 },
+      { wch: 24 },
+      { wch: 20 },
+      { wch: 22 },
+      { wch: 24 },
+      { wch: 22 },
+      { wch: 16 },
+      { wch: 26 },
+      { wch: 20 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 28 },
+    ];
+    XLSX.utils.book_append_sheet(wb, ws3, 'Obat Pasien');
+
+    XLSX.writeFile(
+      wb,
+      `Laporan-Pasien-Rawat-Inap-Puskesmas-Pasi-Mali-${getTodayIso()}.xlsx`
+    );
   };
 
   const handleDownloadPdf = () => {
@@ -184,28 +500,28 @@ export function LaporanView({
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(15);
-    doc.setTextColor(11, 37, 69);
+    doc.setTextColor(6, 95, 70);
     doc.text('UPTD PUSKESMAS PASI MALI', 14, 16);
 
     doc.setFontSize(11);
-    doc.setTextColor(30, 41, 59);
-    doc.text('Laporan Data Rawat Inap & Riwayat Keluhan Pasien', 14, 22);
+    doc.setTextColor(15, 41, 66);
+    doc.text('Laporan Data Pasien Rawat Inap & Riwayat Keluhan', 14, 22);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.5);
     doc.setTextColor(71, 85, 105);
-    doc.text(`Periode Tanggal Masuk: ${periodeLabel}`, 14, 28);
+    doc.text(`Periode Filter: ${periodeLabel}`, 14, 28);
     doc.text(
       `Rawat Inap: ${filteredData.length} (Masih Dirawat: ${masihDirawatCount}, Sudah Keluar: ${sudahKeluarCount}) · Riwayat Keluhan: ${filteredKeluhanData.length}`,
       14,
       33.5
     );
 
-    // 1. Tabel Rekapitulasi Rawat Inap
+    // 1. Tabel Rekapitulasi Data Pasien Rawat Inap
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.5);
-    doc.setTextColor(11, 37, 69);
-    doc.text('1. Rekapitulasi Data Rawat Inap', 14, 41);
+    doc.setTextColor(6, 95, 70);
+    doc.text('1. Rekapitulasi Data Pasien Rawat Inap', 14, 41);
 
     const rows = filteredData.map((item, idx) => {
       const pasien = resolvePasien(item);
@@ -214,8 +530,9 @@ export function LaporanView({
         String(idx + 1),
         pasien.nama,
         pasien.jenisKelamin,
-        resolveKamar(item),
-        `Bed ${item.nomorBed}`,
+        formatUmur(pasien.umur),
+        `${resolveKamar(item)} (Bed ${item.nomorBed})`,
+        formatVitalsRingkas(item),
         formatTanggalId(item.tanggalMasuk),
         dirawat ? '-' : formatTanggalId(item.tanggalKeluar),
         dirawat ? 'Masih Dirawat' : 'Sudah Keluar',
@@ -229,8 +546,9 @@ export function LaporanView({
           'No.',
           'Nama Pasien',
           'Jenis Kelamin',
-          'Kamar',
-          'Tempat Tidur',
+          'Umur',
+          'Kamar & Bed',
+          'Pemeriksaan Fisik',
           'Tanggal Masuk',
           'Tanggal Keluar',
           'Status',
@@ -239,24 +557,36 @@ export function LaporanView({
       body:
         rows.length > 0
           ? rows
-          : [['-', 'Tidak ada data rawat inap pada periode ini', '', '', '', '', '', '']],
+          : [
+              [
+                '-',
+                'Tidak ada data pasien rawat inap pada filter ini',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+              ],
+            ],
       theme: 'grid',
       headStyles: {
-        fillColor: [11, 37, 69],
+        fillColor: [5, 150, 105],
         textColor: [255, 255, 255],
         fontStyle: 'bold',
         fontSize: 8.5,
       },
       bodyStyles: {
-        fontSize: 8.5,
+        fontSize: 8,
         textColor: [15, 23, 42],
       },
       alternateRowStyles: {
-        fillColor: [240, 247, 252],
+        fillColor: [242, 251, 246],
       },
       columnStyles: {
-        0: { cellWidth: 11, halign: 'center' },
-        4: { cellWidth: 24 },
+        0: { cellWidth: 10, halign: 'center' },
+        3: { cellWidth: 20 },
       },
       margin: { left: 14, right: 14 },
     });
@@ -274,7 +604,7 @@ export function LaporanView({
     // 2. Tabel Riwayat Keluhan Pasien
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.5);
-    doc.setTextColor(11, 37, 69);
+    doc.setTextColor(6, 95, 70);
     doc.text('2. Riwayat Keluhan Pasien', 14, secondStartY);
 
     doc.setFont('helvetica', 'normal');
@@ -293,9 +623,10 @@ export function LaporanView({
         formatTanggalId(item.tanggalMasuk),
         pasien.nama,
         maskNik(pasien.nik),
+        formatUmur(pasien.umur),
+        item.riwayatPenyakit?.trim() || '-',
         item.keluhan?.trim() || '-',
         item.diagnosis?.trim() || '-',
-        item.catatanTambahan?.trim() || '-',
         `${resolveKamar(item)} (Bed ${item.nomorBed})`,
         dirawat ? 'Masih Dirawat' : formatTanggalId(item.tanggalKeluar),
       ];
@@ -309,9 +640,10 @@ export function LaporanView({
           'Tgl Masuk',
           'Nama Pasien',
           'NIK',
+          'Umur',
+          'Riwayat Penyakit',
           'Keluhan Pasien',
           'Diagnosis',
-          'Catatan Tambahan',
           'Kamar',
           'Tgl Keluar',
         ],
@@ -323,7 +655,8 @@ export function LaporanView({
               [
                 '-',
                 '-',
-                'Belum ada riwayat keluhan pasien yang tersimpan pada periode ini',
+                'Belum ada riwayat keluhan pasien yang tersimpan pada filter ini',
+                '',
                 '',
                 '',
                 '',
@@ -334,24 +667,25 @@ export function LaporanView({
             ],
       theme: 'grid',
       headStyles: {
-        fillColor: [11, 37, 69],
+        fillColor: [5, 150, 105],
         textColor: [255, 255, 255],
         fontStyle: 'bold',
-        fontSize: 8.5,
+        fontSize: 8,
       },
       bodyStyles: {
-        fontSize: 8,
+        fontSize: 7.5,
         textColor: [15, 23, 42],
       },
       alternateRowStyles: {
-        fillColor: [240, 247, 252],
+        fillColor: [242, 251, 246],
       },
       columnStyles: {
-        0: { cellWidth: 10, halign: 'center' },
-        1: { cellWidth: 24 },
-        3: { cellWidth: 32 },
-        7: { cellWidth: 32 },
-        8: { cellWidth: 25 },
+        0: { cellWidth: 9, halign: 'center' },
+        1: { cellWidth: 22 },
+        3: { cellWidth: 28 },
+        4: { cellWidth: 18 },
+        8: { cellWidth: 28 },
+        9: { cellWidth: 22 },
       },
       margin: { left: 14, right: 14 },
     });
@@ -376,7 +710,7 @@ export function LaporanView({
     );
     doc.text('Petugas UPTD Puskesmas Pasi Mali', 225, footerY);
 
-    doc.save(`Laporan-Puskesmas-Pasi-Mali-${getTodayIso()}.pdf`);
+    doc.save(`Laporan-Pasien-Rawat-Inap-Puskesmas-Pasi-Mali-${getTodayIso()}.pdf`);
   };
 
   return (
@@ -384,19 +718,28 @@ export function LaporanView({
       <div className={isPrintPreviewOpen ? 'no-print space-y-6' : 'space-y-6'}>
         <div className="no-print flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-[#0B2545] sm:text-2xl">
-              Laporan Rawat Inap &amp; Riwayat Keluhan
+            <h2 className="text-xl font-bold text-[#0F2942] sm:text-2xl">
+              Laporan Data Pasien Rawat Inap &amp; Riwayat Keluhan
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Pantau rekapitulasi rawat inap dan riwayat keluhan pasien berdasarkan periode tanggal, nama, atau NIK.
+              Pantau rekapitulasi rawat inap dan riwayat keluhan pasien berdasarkan tanggal masuk, tanggal keluar, nama, atau NIK.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-[#F2FBF6] px-4 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              <span>Export Excel</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleDownloadPdf}
-              className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-[#0B2545] hover:bg-sky-100 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-[#0F2942] hover:bg-sky-100 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="h-4 w-4" />
               <span>Unduh PDF</span>
@@ -405,7 +748,7 @@ export function LaporanView({
             <button
               type="button"
               onClick={handleOpenPrintPreview}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0B2545] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#133A6B] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 transition-colors whitespace-nowrap shrink-0"
             >
               <Printer className="h-4 w-4" />
               <span>Cetak Laporan</span>
@@ -416,7 +759,7 @@ export function LaporanView({
         {/* Tab Navigasi Laporan */}
         <div className="no-print flex flex-wrap items-center justify-between gap-3">
           <div
-            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-white p-1 shadow-[0_1px_4px_rgba(11,37,69,0.04)]"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-emerald-200/80 bg-[#F2FBF6] p-1"
             role="tablist"
             aria-label="Jenis Laporan"
           >
@@ -427,8 +770,8 @@ export function LaporanView({
               onClick={() => setActiveTab('rawat-inap')}
               className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 activeTab === 'rawat-inap'
-                  ? 'bg-[#0B2545] text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#0B2545]'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-white/70 hover:text-emerald-900'
               }`}
             >
               Rekapitulasi Rawat Inap ({rawatInapList.length})
@@ -440,8 +783,8 @@ export function LaporanView({
               onClick={() => setActiveTab('keluhan')}
               className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 activeTab === 'keluhan'
-                  ? 'bg-[#0B2545] text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#0B2545]'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-white/70 hover:text-emerald-900'
               }`}
             >
               Riwayat Keluhan Pasien ({totalSavedComplaints})
@@ -449,8 +792,8 @@ export function LaporanView({
           </div>
         </div>
 
-        {/* Filter Tanggal, Pencarian Nama/NIK, & Status */}
-        <div className="no-print rounded-2xl border border-slate-200/85 bg-white p-5 shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
+        {/* Filter Tanggal Masuk, Tanggal Keluar, Pencarian Nama/NIK, & Status */}
+        <div className="no-print rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-[0_2px_10px_-3px_rgba(16,185,129,0.06)]">
           <div className="flex flex-wrap items-end gap-4">
             {activeTab === 'keluhan' && (
               <div className="w-full sm:w-72">
@@ -468,7 +811,7 @@ export function LaporanView({
                     value={searchKeluhan}
                     onChange={(e) => setSearchKeluhan(e.target.value)}
                     placeholder="Ketik nama pasien atau NIK..."
-                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                    className="w-full rounded-xl border border-emerald-200 bg-[#F9FDFB] py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                   />
                 </div>
               </div>
@@ -476,33 +819,33 @@ export function LaporanView({
 
             <div className="w-full sm:w-48">
               <label
-                htmlFor="filterTanggalMulai"
+                htmlFor="filterTanggalMasuk"
                 className="block text-xs font-semibold text-slate-700"
               >
-                Dari Tanggal Masuk
+                Tanggal Masuk
               </label>
               <input
-                id="filterTanggalMulai"
+                id="filterTanggalMasuk"
                 type="date"
-                value={tanggalMulai}
-                onChange={(e) => setTanggalMulai(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                value={filterTanggalMasuk}
+                onChange={(e) => setFilterTanggalMasuk(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-[#F9FDFB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
               />
             </div>
 
             <div className="w-full sm:w-48">
               <label
-                htmlFor="filterTanggalSelesai"
+                htmlFor="filterTanggalKeluar"
                 className="block text-xs font-semibold text-slate-700"
               >
-                Sampai Tanggal Masuk
+                Tanggal Keluar
               </label>
               <input
-                id="filterTanggalSelesai"
+                id="filterTanggalKeluar"
                 type="date"
-                value={tanggalSelesai}
-                onChange={(e) => setTanggalSelesai(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                value={filterTanggalKeluar}
+                onChange={(e) => setFilterTanggalKeluar(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-[#F9FDFB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
               />
             </div>
 
@@ -520,7 +863,7 @@ export function LaporanView({
                   onChange={(e) =>
                     setStatusFilter(e.target.value as StatusFilter)
                   }
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                  className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-[#F9FDFB] px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 >
                   <option value="semua">Semua Status</option>
                   <option value="aktif">Masih Dirawat</option>
@@ -529,14 +872,14 @@ export function LaporanView({
               </div>
             )}
 
-            {(tanggalMulai ||
-              tanggalSelesai ||
+            {(filterTanggalMasuk ||
+              filterTanggalKeluar ||
               statusFilter !== 'semua' ||
               searchKeluhan.trim() !== '') && (
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-emerald-50 transition-colors"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>Reset Filter</span>
@@ -546,21 +889,21 @@ export function LaporanView({
 
           {invalidDateRange && (
             <p className="mt-3 text-xs font-medium text-red-600">
-              Rentang tanggal tidak valid: tanggal awal tidak boleh melebihi tanggal akhir.
+              Rentang tanggal tidak valid: Tanggal Keluar tidak boleh lebih awal dari Tanggal Masuk.
             </p>
           )}
         </div>
 
-        {/* Konten Tab 1: Rekapitulasi Rawat Inap */}
+        {/* Konten Tab 1: Rekapitulasi Data Pasien Rawat Inap */}
         {activeTab === 'rawat-inap' && (
-          <div className="print-container overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-4">
-              <h3 className="text-base font-bold text-[#0B2545]">
-                Rekapitulasi Rawat Inap
+          <div className="print-container overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-[0_2px_10px_-3px_rgba(16,185,129,0.06)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-5 py-4">
+              <h3 className="text-base font-bold text-[#0F2942]">
+                Rekapitulasi Data Pasien Rawat Inap
               </h3>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
                 <span>
-                  Total: <strong className="text-[#0B2545]">{filteredData.length}</strong>
+                  Total: <strong className="text-[#0F2942]">{filteredData.length}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
@@ -580,7 +923,7 @@ export function LaporanView({
                 <p className="text-sm font-medium text-slate-700">
                   {invalidDateRange
                     ? 'Rentang tanggal tidak valid.'
-                    : 'Tidak ada data rawat inap pada filter yang dipilih.'}
+                    : 'Tidak ada data pasien rawat inap pada filter yang dipilih.'}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
                   Ubah atau reset filter untuk melihat seluruh data laporan.
@@ -590,25 +933,26 @@ export function LaporanView({
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-600">
+                    <tr className="border-b border-emerald-100 bg-[#F4FBF7] text-xs font-semibold text-emerald-900">
                       <th className="px-5 py-3.5">No.</th>
                       <th className="px-5 py-3.5">Nama Pasien</th>
                       <th className="px-5 py-3.5">Jenis Kelamin</th>
-                      <th className="px-5 py-3.5">Kamar</th>
-                      <th className="px-5 py-3.5">Tempat Tidur</th>
+                      <th className="px-5 py-3.5">Umur</th>
+                      <th className="px-5 py-3.5">Kamar &amp; Bed</th>
+                      <th className="px-5 py-3.5">Pemeriksaan Fisik</th>
                       <th className="px-5 py-3.5">Tanggal Masuk</th>
                       <th className="px-5 py-3.5">Tanggal Keluar</th>
                       <th className="px-5 py-3.5">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80">
+                  <tbody className="divide-y divide-emerald-100/70">
                     {filteredData.map((item, idx) => {
                       const pasien = resolvePasien(item);
                       const dirawat = isSedangDirawat(item.tanggalKeluar);
                       return (
                         <tr
                           key={item.id}
-                          className="hover:bg-sky-50/50 transition-colors"
+                          className="hover:bg-emerald-50/50 transition-colors"
                         >
                           <td className="px-5 py-4 text-slate-500 tabular-nums">
                             {idx + 1}
@@ -619,11 +963,19 @@ export function LaporanView({
                           <td className="px-5 py-4 text-slate-600 whitespace-nowrap">
                             {pasien.jenisKelamin}
                           </td>
-                          <td className="px-5 py-4 text-slate-700 whitespace-nowrap">
-                            {resolveKamar(item)}
+                          <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
+                            {formatUmur(pasien.umur)}
                           </td>
-                          <td className="px-5 py-4 font-mono text-xs font-medium text-[#0B2545] tabular-nums whitespace-nowrap">
-                            Bed {item.nomorBed}
+                          <td className="px-5 py-4 whitespace-nowrap">
+                            <span className="text-slate-700 font-medium">
+                              {resolveKamar(item)}
+                            </span>
+                            <span className="ml-1.5 font-mono text-xs font-medium text-emerald-800 tabular-nums">
+                              · Bed {item.nomorBed}
+                            </span>
+                          </td>
+                          <td className="px-5 py-4 text-xs text-slate-600 tabular-nums">
+                            {formatVitalsRingkas(item)}
                           </td>
                           <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
                             {formatTanggalId(item.tanggalMasuk)}
@@ -652,14 +1004,14 @@ export function LaporanView({
 
         {/* Konten Tab 2: Riwayat Keluhan Pasien */}
         {activeTab === 'keluhan' && (
-          <div className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-[0_2px_10px_-3px_rgba(11,37,69,0.06)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-5 py-4">
+          <div className="overflow-hidden rounded-2xl border border-emerald-200/80 bg-white shadow-[0_2px_10px_-3px_rgba(16,185,129,0.06)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 px-5 py-4">
               <div>
-                <h3 className="text-base font-bold text-[#0B2545]">
+                <h3 className="text-base font-bold text-[#0F2942]">
                   Riwayat Keluhan Pasien
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Menampilkan riwayat keluhan dan diagnosis berdasarkan data rawat inap yang benar-benar tersimpan.
+                  Menampilkan riwayat keluhan, riwayat penyakit, dan diagnosis berdasarkan data pasien rawat inap yang tersimpan.
                 </p>
               </div>
               <p className="text-xs font-medium text-slate-500 tabular-nums">
@@ -674,7 +1026,7 @@ export function LaporanView({
                     ? 'Rentang tanggal tidak valid.'
                     : totalSavedComplaints === 0
                     ? 'Belum ada riwayat keluhan pasien yang tersimpan.'
-                    : 'Tidak ada riwayat keluhan yang sesuai dengan pencarian atau periode tanggal.'}
+                    : 'Tidak ada riwayat keluhan yang sesuai dengan pencarian atau filter tanggal.'}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
                   {totalSavedComplaints === 0
@@ -686,11 +1038,11 @@ export function LaporanView({
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/90 text-xs font-semibold text-slate-600">
+                    <tr className="border-b border-emerald-100 bg-[#F4FBF7] text-xs font-semibold text-emerald-900">
                       <th className="px-5 py-3.5">No.</th>
                       <th className="px-5 py-3.5">Tanggal Masuk</th>
-                      <th className="px-5 py-3.5">Nama Pasien</th>
-                      <th className="px-5 py-3.5">NIK</th>
+                      <th className="px-5 py-3.5">Nama Pasien &amp; NIK</th>
+                      <th className="px-5 py-3.5">Umur</th>
                       <th className="px-5 py-3.5">Keluhan</th>
                       <th className="px-5 py-3.5">Diagnosis</th>
                       <th className="px-5 py-3.5">Kamar</th>
@@ -698,14 +1050,14 @@ export function LaporanView({
                       <th className="px-5 py-3.5 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80">
+                  <tbody className="divide-y divide-emerald-100/70">
                     {filteredKeluhanData.map((item, idx) => {
                       const pasien = resolvePasien(item);
                       const dirawat = isSedangDirawat(item.tanggalKeluar);
                       return (
                         <tr
                           key={item.id}
-                          className="hover:bg-sky-50/50 transition-colors"
+                          className="hover:bg-emerald-50/50 transition-colors"
                         >
                           <td className="px-5 py-4 text-slate-500 tabular-nums">
                             {idx + 1}
@@ -713,16 +1065,26 @@ export function LaporanView({
                           <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
                             {formatTanggalId(item.tanggalMasuk)}
                           </td>
-                          <td className="px-5 py-4 font-semibold text-slate-900 whitespace-nowrap">
-                            {pasien.nama}
+                          <td className="px-5 py-4 whitespace-nowrap">
+                            <p className="font-semibold text-slate-900">
+                              {pasien.nama}
+                            </p>
+                            <p className="mt-0.5 font-mono text-xs text-slate-500 tabular-nums">
+                              {maskNik(pasien.nik)}
+                            </p>
                           </td>
-                          <td className="px-5 py-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                            {maskNik(pasien.nik)}
+                          <td className="px-5 py-4 text-slate-600 tabular-nums whitespace-nowrap">
+                            {formatUmur(pasien.umur)}
                           </td>
                           <td className="px-5 py-4 max-w-xs text-slate-800">
                             <p className="line-clamp-2">
                               {item.keluhan?.trim() || '-'}
                             </p>
+                            {item.riwayatPenyakit?.trim() && (
+                              <p className="mt-0.5 text-xs text-slate-500 truncate">
+                                Riwayat: {item.riwayatPenyakit}
+                              </p>
+                            )}
                           </td>
                           <td className="px-5 py-4 max-w-[180px] text-slate-700">
                             <p className="line-clamp-2">
@@ -747,7 +1109,7 @@ export function LaporanView({
                             <button
                               type="button"
                               onClick={() => setDetailKeluhan(item)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-[#0B2545] hover:bg-sky-100 transition-colors"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-[#F2FBF6] px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
                             >
                               <Eye className="h-3.5 w-3.5" />
                               <span>Detail</span>
@@ -767,17 +1129,17 @@ export function LaporanView({
       {/* Modal Detail Riwayat Keluhan Pasien */}
       {detailKeluhan && (
         <div
-          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="detail-keluhan-title"
         >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-6 py-4">
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-emerald-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-emerald-100 bg-[#F4FBF7] px-6 py-4">
               <div>
                 <h3
                   id="detail-keluhan-title"
-                  className="text-base font-bold text-[#0B2545]"
+                  className="text-base font-bold text-[#0F2942]"
                 >
                   Detail Riwayat Keluhan Pasien
                 </h3>
@@ -789,7 +1151,7 @@ export function LaporanView({
               <button
                 type="button"
                 onClick={() => setDetailKeluhan(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600 transition-colors"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-100 hover:text-emerald-900 transition-colors"
                 aria-label="Tutup detail keluhan"
               >
                 <X className="h-5 w-5" />
@@ -813,9 +1175,12 @@ export function LaporanView({
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-slate-500">Jenis Kelamin</p>
-                  <p className="mt-1 text-slate-800">
-                    {resolvePasien(detailKeluhan).jenisKelamin}
+                  <p className="text-xs font-medium text-slate-500">
+                    Jenis Kelamin &amp; Umur
+                  </p>
+                  <p className="mt-1 text-slate-800 tabular-nums">
+                    {resolvePasien(detailKeluhan).jenisKelamin} ·{' '}
+                    {formatUmur(resolvePasien(detailKeluhan).umur)}
                   </p>
                 </div>
                 <div>
@@ -846,7 +1211,45 @@ export function LaporanView({
                 </div>
               </div>
 
-              <div className="space-y-4 border-t border-slate-200 pt-4">
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-emerald-200/80 bg-[#F7FCFA] p-4 sm:grid-cols-3">
+                <div>
+                  <p className="text-xs font-medium text-slate-500">Tensi Darah</p>
+                  <p className="mt-1 font-semibold text-slate-800 tabular-nums">
+                    {detailKeluhan.tensiDarah?.trim() || '-'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-500">
+                    Berat Badan
+                  </p>
+                  <p className="mt-1 font-semibold text-slate-800 tabular-nums">
+                    {detailKeluhan.beratBadan?.trim()
+                      ? `${detailKeluhan.beratBadan.trim()} kg`
+                      : '-'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-500">
+                    Tinggi Badan
+                  </p>
+                  <p className="mt-1 font-semibold text-slate-800 tabular-nums">
+                    {detailKeluhan.tinggiBadan?.trim()
+                      ? `${detailKeluhan.tinggiBadan.trim()} cm`
+                      : '-'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4 border-t border-emerald-100 pt-4">
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">
+                    Riwayat Penyakit
+                  </p>
+                  <p className="mt-1 leading-relaxed text-slate-900">
+                    {detailKeluhan.riwayatPenyakit?.trim() || '-'}
+                  </p>
+                </div>
+
                 <div>
                   <p className="text-xs font-semibold text-slate-500">
                     Keluhan Pasien
@@ -874,11 +1277,11 @@ export function LaporanView({
               </div>
 
               {detailPatientHistory.length > 1 && (
-                <div className="border-t border-slate-200 pt-4">
-                  <p className="text-xs font-bold text-[#0B2545]">
+                <div className="border-t border-emerald-100 pt-4">
+                  <p className="text-xs font-bold text-[#0F2942]">
                     Semua Riwayat Keluhan Pasien Ini ({detailPatientHistory.length} Kunjungan)
                   </p>
-                  <div className="mt-3 divide-y divide-slate-200/80 rounded-xl border border-slate-200/80">
+                  <div className="mt-3 divide-y divide-emerald-100 rounded-xl border border-emerald-200/80">
                     {detailPatientHistory.map((visit) => {
                       const isCurrent = visit.id === detailKeluhan.id;
                       return (
@@ -888,12 +1291,12 @@ export function LaporanView({
                           onClick={() => setDetailKeluhan(visit)}
                           className={`flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors ${
                             isCurrent
-                              ? 'bg-sky-50/80'
-                              : 'bg-white hover:bg-slate-50'
+                              ? 'bg-[#ECFDF5]'
+                              : 'bg-white hover:bg-emerald-50/50'
                           }`}
                         >
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-[#0B2545] tabular-nums">
+                            <p className="text-xs font-semibold text-[#0F2942] tabular-nums">
                               Masuk: {formatTanggalId(visit.tanggalMasuk)} ·{' '}
                               {resolveKamar(visit)} (Bed {visit.nomorBed})
                             </p>
@@ -906,7 +1309,7 @@ export function LaporanView({
                               </p>
                             )}
                           </div>
-                          <span className="shrink-0 text-xs font-semibold text-[#0284C7]">
+                          <span className="shrink-0 text-xs font-semibold text-emerald-700">
                             {isCurrent ? 'Sedang Dibuka' : 'Lihat'}
                           </span>
                         </button>
@@ -916,11 +1319,11 @@ export function LaporanView({
                 </div>
               )}
 
-              <div className="flex items-center justify-end border-t border-slate-200 pt-4">
+              <div className="flex items-center justify-end border-t border-emerald-100 pt-4">
                 <button
                   type="button"
                   onClick={() => setDetailKeluhan(null)}
-                  className="rounded-xl bg-[#0B2545] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#133A6B] transition-colors"
+                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors"
                 >
                   Tutup
                 </button>
@@ -933,30 +1336,38 @@ export function LaporanView({
       {/* Modal Pratinjau Cetak Laporan */}
       {isPrintPreviewOpen && (
         <div
-          className="print-modal-wrapper fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          className="print-modal-wrapper fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="print-preview-title"
         >
-          <div className="print-modal-sheet flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-6 py-4">
+          <div className="print-modal-sheet flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-xl">
+            <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 bg-[#F4FBF7] px-6 py-4">
               <div>
                 <h3
                   id="print-preview-title"
-                  className="text-base font-bold text-[#0B2545]"
+                  className="text-base font-bold text-[#0F2942]"
                 >
                   Pratinjau Cetak Laporan
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Mencakup Rekapitulasi Rawat Inap dan Riwayat Keluhan Pasien.
+                  Mencakup Rekapitulasi Data Pasien Rawat Inap dan Riwayat Keluhan Pasien.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportExcel}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 transition-colors whitespace-nowrap"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  <span>Export Excel</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-[#0B2545] hover:bg-sky-100 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-[#0F2942] hover:bg-sky-100 transition-colors whitespace-nowrap"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Unduh PDF</span>
@@ -964,7 +1375,7 @@ export function LaporanView({
                 <button
                   type="button"
                   onClick={handleTriggerBrowserPrint}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B2545] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#133A6B] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition-colors whitespace-nowrap"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>Cetak Sekarang</span>
@@ -972,7 +1383,7 @@ export function LaporanView({
                 <button
                   type="button"
                   onClick={() => setIsPrintPreviewOpen(false)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-100 hover:text-emerald-900"
                   aria-label="Tutup pratinjau cetak"
                 >
                   <X className="h-5 w-5" />
@@ -987,15 +1398,15 @@ export function LaporanView({
             )}
 
             <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-8">
-              <div className="border-b-2 border-[#0B2545] pb-4">
-                <h2 className="text-lg font-bold text-[#0B2545]">
+              <div className="border-b-2 border-emerald-700 pb-4">
+                <h2 className="text-lg font-bold text-emerald-800">
                   UPTD PUSKESMAS PASI MALI
                 </h2>
-                <p className="text-sm font-semibold text-slate-800">
-                  Laporan Data Rawat Inap &amp; Riwayat Keluhan Pasien
+                <p className="text-sm font-semibold text-[#0F2942]">
+                  Laporan Data Pasien Rawat Inap &amp; Riwayat Keluhan
                 </p>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 tabular-nums">
-                  <span>Periode Tanggal Masuk: {periodeLabel}</span>
+                  <span>Periode Filter: {periodeLabel}</span>
                   <span>
                     Rawat Inap: {filteredData.length} · Masih Dirawat:{' '}
                     {masihDirawatCount} · Sudah Keluar: {sudahKeluarCount} ·
@@ -1004,40 +1415,43 @@ export function LaporanView({
                 </div>
               </div>
 
-              {/* Bagian 1: Rekapitulasi Rawat Inap */}
+              {/* Bagian 1: Rekapitulasi Data Pasien Rawat Inap */}
               <div>
-                <h3 className="mb-3 text-sm font-bold text-[#0B2545]">
-                  1. Rekapitulasi Data Rawat Inap
+                <h3 className="mb-3 text-sm font-bold text-[#0F2942]">
+                  1. Rekapitulasi Data Pasien Rawat Inap
                 </h3>
                 {filteredData.length === 0 ? (
                   <p className="py-4 text-center text-xs text-slate-600">
-                    Tidak ada data rawat inap pada periode yang dipilih.
+                    Tidak ada data pasien rawat inap pada filter yang dipilih.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead>
-                        <tr className="bg-[#0B2545] text-white">
-                          <th className="border border-slate-300 px-3 py-2">No.</th>
-                          <th className="border border-slate-300 px-3 py-2">
+                        <tr className="bg-emerald-700 text-white">
+                          <th className="border border-emerald-600 px-3 py-2">No.</th>
+                          <th className="border border-emerald-600 px-3 py-2">
                             Nama Pasien
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
                             Jenis Kelamin
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
-                            Kamar
+                          <th className="border border-emerald-600 px-3 py-2">
+                            Umur
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
-                            Tempat Tidur
+                          <th className="border border-emerald-600 px-3 py-2">
+                            Kamar &amp; Bed
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
+                            Pemeriksaan Fisik
+                          </th>
+                          <th className="border border-emerald-600 px-3 py-2">
                             Tanggal Masuk
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
                             Tanggal Keluar
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
                             Status
                           </th>
                         </tr>
@@ -1049,7 +1463,9 @@ export function LaporanView({
                           return (
                             <tr
                               key={item.id}
-                              className={idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}
+                              className={
+                                idx % 2 === 1 ? 'bg-[#F4FBF7]' : 'bg-white'
+                              }
                             >
                               <td className="border border-slate-300 px-3 py-2 tabular-nums">
                                 {idx + 1}
@@ -1060,11 +1476,14 @@ export function LaporanView({
                               <td className="border border-slate-300 px-3 py-2">
                                 {pasien.jenisKelamin}
                               </td>
-                              <td className="border border-slate-300 px-3 py-2">
-                                {resolveKamar(item)}
+                              <td className="border border-slate-300 px-3 py-2 tabular-nums whitespace-nowrap">
+                                {formatUmur(pasien.umur)}
+                              </td>
+                              <td className="border border-slate-300 px-3 py-2 whitespace-nowrap">
+                                {resolveKamar(item)} · Bed {item.nomorBed}
                               </td>
                               <td className="border border-slate-300 px-3 py-2 tabular-nums">
-                                Bed {item.nomorBed}
+                                {formatVitalsRingkas(item)}
                               </td>
                               <td className="border border-slate-300 px-3 py-2 tabular-nums">
                                 {formatTanggalId(item.tanggalMasuk)}
@@ -1088,41 +1507,47 @@ export function LaporanView({
 
               {/* Bagian 2: Riwayat Keluhan Pasien */}
               <div>
-                <h3 className="mb-3 text-sm font-bold text-[#0B2545]">
+                <h3 className="mb-3 text-sm font-bold text-[#0F2942]">
                   2. Riwayat Keluhan Pasien
                 </h3>
                 {filteredKeluhanData.length === 0 ? (
                   <p className="py-4 text-center text-xs text-slate-600">
-                    Belum ada riwayat keluhan pasien yang tersimpan pada periode ini.
+                    Belum ada riwayat keluhan pasien yang tersimpan pada filter ini.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead>
-                        <tr className="bg-[#0B2545] text-white">
-                          <th className="border border-slate-300 px-3 py-2">No.</th>
-                          <th className="border border-slate-300 px-3 py-2">
+                        <tr className="bg-emerald-700 text-white">
+                          <th className="border border-emerald-600 px-3 py-2">No.</th>
+                          <th className="border border-emerald-600 px-3 py-2">
                             Tanggal Masuk
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
                             Nama Pasien
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
                             NIK
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
+                            Umur
+                          </th>
+                          <th className="border border-emerald-600 px-3 py-2">
+                            Riwayat Penyakit
+                          </th>
+                          <th className="border border-emerald-600 px-3 py-2">
                             Keluhan
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
                             Diagnosis
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
                             Catatan Tambahan
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
                             Kamar
                           </th>
-                          <th className="border border-slate-300 px-3 py-2">
+                          <th className="border border-emerald-600 px-3 py-2">
                             Tanggal Keluar
                           </th>
                         </tr>
@@ -1134,7 +1559,9 @@ export function LaporanView({
                           return (
                             <tr
                               key={item.id}
-                              className={idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}
+                              className={
+                                idx % 2 === 1 ? 'bg-[#F4FBF7]' : 'bg-white'
+                              }
                             >
                               <td className="border border-slate-300 px-3 py-2 tabular-nums">
                                 {idx + 1}
@@ -1147,6 +1574,12 @@ export function LaporanView({
                               </td>
                               <td className="border border-slate-300 px-3 py-2 font-mono tabular-nums whitespace-nowrap">
                                 {maskNik(pasien.nik)}
+                              </td>
+                              <td className="border border-slate-300 px-3 py-2 tabular-nums whitespace-nowrap">
+                                {formatUmur(pasien.umur)}
+                              </td>
+                              <td className="border border-slate-300 px-3 py-2">
+                                {item.riwayatPenyakit?.trim() || '-'}
                               </td>
                               <td className="border border-slate-300 px-3 py-2">
                                 {item.keluhan?.trim() || '-'}

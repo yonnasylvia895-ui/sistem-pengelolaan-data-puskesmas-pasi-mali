@@ -1,4 +1,4 @@
-import { Kamar, Pasien, RawatInap } from '../types';
+import { Kamar, ObatPasien, Pasien, RawatInap } from '../types';
 
 export const OFFICIAL_LOGO_URL = '/assets/aistudio/logo_puskesmas_3ea715e0.png';
 
@@ -6,8 +6,11 @@ export const STORAGE_KEYS = {
   PASIEN: 'puskesmas_pasi_mali_pasien_v2',
   KAMAR: 'puskesmas_pasi_mali_kamar_v2',
   RAWAT_INAP: 'puskesmas_pasi_mali_rawat_inap_v2',
+  OBAT_PASIEN: 'puskesmas_pasi_mali_obat_pasien_v1',
   SESSION: 'puskesmas_pasi_mali_session_v1',
 } as const;
+
+export const INITIAL_OBAT_PASIEN: ObatPasien[] = [];
 
 export const PETUGAS_ACCOUNTS = [
   {

@@ -1,8 +1,14 @@
-export type MenuId = 'dashboard' | 'pasien' | 'kamar' | 'rawat-inap' | 'laporan';
+export type MenuId =
+  | 'dashboard'
+  | 'pasien'
+  | 'kamar'
+  | 'rawat-inap'
+  | 'obat-pasien'
+  | 'laporan';
 
 export type JenisKelamin = 'Laki-laki' | 'Perempuan';
 
-export type StaffRole = 'admin' | 'petugas' | 'pending';
+export type StatusObat = 'Belum Diberikan' | 'Sudah Diberikan';
 
 export interface Pasien {
   id: string;
@@ -10,6 +16,7 @@ export interface Pasien {
   nama: string;
   jenisKelamin: JenisKelamin;
   tanggalLahir: string;
+  umur?: number;
   alamat: string;
   nomorTelepon: string;
 }
@@ -28,6 +35,11 @@ export interface RawatInap {
   nomorBed: number;
   tanggalMasuk: string;
   tanggalKeluar: string;
+  umur?: number;
+  tensiDarah?: string;
+  beratBadan?: string;
+  tinggiBadan?: string;
+  riwayatPenyakit?: string;
   keluhan?: string;
   diagnosis?: string;
   catatanTambahan?: string;
@@ -37,18 +49,27 @@ export interface RawatInap {
   kamarNamaFallback?: string;
 }
 
-export interface PetugasSession {
-  uid: string;
-  email: string;
-  namaLengkap: string;
-  jabatan: string;
-  role: StaffRole;
+export interface ObatPasien {
+  id: string;
+  pasienId: string;
+  rawatInapId: string;
+  namaObat: string;
+  dosis: string;
+  jumlah: string;
+  aturanPakai: string;
+  waktuPemberian: string;
+  tanggalPemberian: string;
+  status: StatusObat;
+  catatanTambahan?: string;
+  pasienNamaFallback?: string;
+  pasienNikFallback?: string;
+  kamarNamaFallback?: string;
+  nomorBedFallback?: number;
+  tanggalMasukFallback?: string;
 }
 
-export interface StaffUserRecord {
-  uid: string;
-  email: string;
+export interface PetugasSession {
+  username: string;
   namaLengkap: string;
   jabatan: string;
-  role: StaffRole;
 }
