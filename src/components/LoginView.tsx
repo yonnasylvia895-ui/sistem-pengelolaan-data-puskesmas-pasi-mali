@@ -25,17 +25,14 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanUser = username.trim().toLowerCase();
-    const cleanPass = password.trim();
 
-    if (!cleanUser || !cleanPass) {
+    if (!username.trim() || !password) {
       setErrorMsg('Nama pengguna dan kata sandi wajib diisi.');
       return;
     }
 
     const matched = PETUGAS_ACCOUNTS.find(
-      (acc) =>
-        acc.username.toLowerCase() === cleanUser && acc.password === cleanPass
+      (acc) => acc.username === username && acc.password === password
     );
 
     if (!matched) {
@@ -52,8 +49,8 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
   };
 
   const handleFillDemo = () => {
-    setUsername('petugas');
-    setPassword('123456');
+    setUsername('teknologiinformasi');
+    setPassword('teknologiinformasi');
     setErrorMsg('');
   };
 
@@ -219,10 +216,10 @@ export function LoginView({ onLoginSuccess }: LoginViewProps) {
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
               <div>
                 <p className="font-semibold text-[#0F2942]">
-                  Akun Petugas Contoh
+                  Akun Masuk Petugas
                 </p>
                 <p className="mt-0.5 font-mono text-xs text-slate-600">
-                  petugas · 123456
+                  teknologiinformasi · teknologiinformasi
                 </p>
               </div>
             </div>

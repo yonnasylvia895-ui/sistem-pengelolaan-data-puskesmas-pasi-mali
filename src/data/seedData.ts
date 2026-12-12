@@ -14,16 +14,10 @@ export const INITIAL_OBAT_PASIEN: ObatPasien[] = [];
 
 export const PETUGAS_ACCOUNTS = [
   {
-    username: 'petugas',
-    password: '123456',
+    username: 'teknologiinformasi',
+    password: 'teknologiinformasi',
     namaLengkap: 'Petugas Administrasi',
     jabatan: 'Petugas Rawat Inap',
-  },
-  {
-    username: 'admin',
-    password: '123456',
-    namaLengkap: 'Kepala Ruangan Pasi Mali',
-    jabatan: 'Koordinator Rawat Inap',
   },
 ];
 

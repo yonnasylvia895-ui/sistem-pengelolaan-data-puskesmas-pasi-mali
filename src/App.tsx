@@ -50,29 +50,24 @@ const MENU_TITLES: Record<MenuId, string> = {
   laporan: 'Laporan',
 };
 
-function loadSession(): PetugasSession | null {
+function clearStoredSession(): void {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.SESSION);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<PetugasSession>;
-    if (
-      !parsed ||
-      typeof parsed.username !== 'string' ||
-      typeof parsed.namaLengkap !== 'string'
-    ) {
-      return null;
-    }
-    const validAccount = PETUGAS_ACCOUNTS.find(
-      (acc) => acc.username === parsed.username
-    );
-    if (!validAccount) return null;
-    return {
-      username: validAccount.username,
-      namaLengkap: validAccount.namaLengkap,
-      jabatan: validAccount.jabatan,
-    };
+    window.localStorage.removeItem(STORAGE_KEYS.SESSION);
   } catch {
-    return null;
+    // Ignore storage error
+  }
+}
+
+function redirectUnauthenticatedToLoginUrl(): void {
+  try {
+    if (
+      window.location.pathname !== '/' ||
+      window.location.hash !== ''
+    ) {
+      window.history.replaceState(null, '', '/');
+    }
+  } catch {
+    // Ignore history API errors
   }
 }
 
@@ -123,9 +118,11 @@ function loadPasienSafely(): Pasien[] {
 }
 
 export default function App() {
-  const [session, setSession] = useState<PetugasSession | null>(() =>
-    loadSession()
-  );
+  const [session, setSession] = useState<PetugasSession | null>(() => {
+    clearStoredSession();
+    redirectUnauthenticatedToLoginUrl();
+    return null;
+  });
   const [activeMenu, setActiveMenu] = useState<MenuId>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
@@ -169,6 +166,23 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  useEffect(() => {
+    if (session) return;
+    clearStoredSession();
+    redirectUnauthenticatedToLoginUrl();
+
+    const enforceLoginUrl = () => {
+      redirectUnauthenticatedToLoginUrl();
+    };
+
+    window.addEventListener('popstate', enforceLoginUrl);
+    window.addEventListener('hashchange', enforceLoginUrl);
+    return () => {
+      window.removeEventListener('popstate', enforceLoginUrl);
+      window.removeEventListener('hashchange', enforceLoginUrl);
+    };
+  }, [session]);
+
   const showToast = (
     type: ToastMessage['type'],
     title: string,
@@ -183,9 +197,16 @@ export default function App() {
   };
 
   const handleLoginSuccess = (petugas: PetugasSession) => {
-    setSession(petugas);
+    const validAccount = PETUGAS_ACCOUNTS.find(
+      (acc) => acc.username === petugas.username
+    );
+    if (!validAccount) return;
+    setSession({
+      username: validAccount.username,
+      namaLengkap: validAccount.namaLengkap,
+      jabatan: validAccount.jabatan,
+    });
     setActiveMenu('dashboard');
-    saveToStorage(STORAGE_KEYS.SESSION, petugas);
   };
 
   const handleRequestLogout = () => {
@@ -200,12 +221,10 @@ export default function App() {
   const handleConfirmLogout = () => {
     setLogoutConfirmOpen(false);
     setSession(null);
+    setActiveMenu('dashboard');
     setMobileMenuOpen(false);
-    try {
-      window.localStorage.removeItem(STORAGE_KEYS.SESSION);
-    } catch {
-      // Ignore storage error
-    }
+    clearStoredSession();
+    redirectUnauthenticatedToLoginUrl();
   };
 
   // Handlers Pasien
